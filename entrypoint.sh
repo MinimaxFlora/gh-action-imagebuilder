@@ -46,7 +46,7 @@ PPPOE_PASSWORD="${INPUT_PPPOE_PASSWORD:-}"
 ROOT_PASSWORD="${INPUT_ROOT_PASSWORD:-}"
 USER_PACKAGES="${INPUT_PACKAGES:-}"
 WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"        # uhttpd / nginx
-THEME="${INPUT_THEME:-argon}"                   # argon/kucat/aurora/design/shadcn/fluent
+THEME="${INPUT_THEME:-argon}"                   # argon/vantage/aurora/design/shadcn/fluent
 # Extras_Paclages 源主机（固件里写入的插件源地址，可换 jsDelivr/CDN/自建镜像）
 FEED_HOST="${INPUT_FEED_HOST:-https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages}"
 FEED_HOST="${FEED_HOST%/}"
@@ -447,7 +447,7 @@ else
 fi
 
 case "${THEME,,}" in
-  "kucat")  THEME_PACKAGES="luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn" ;;
+  "vantage") THEME_PACKAGES="luci-theme-vantage luci-app-vantage" ;;
   "aurora") THEME_PACKAGES="luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn" ;;
   "design") THEME_PACKAGES="luci-theme-design" ;;
   "shadcn") THEME_PACKAGES="luci-theme-shadcn" ;;

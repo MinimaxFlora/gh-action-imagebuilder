@@ -21,7 +21,7 @@ OpenWrt 固件。自动检测 24.x / 25.x 最新稳定版，支持 Web 服务器
 - 🖥️ **支持的架构**：`x86-64`、`x86-generic`、`x86-geode`、`x86-legacy`、`rockchip-armv8`
 - 🌐 **Web 服务器可选** — `uhttpd`（默认，装 `luci`）或 `nginx`（装 `luci-nginx`
   并首启自动写入 nginx uci 配置）
-- 🎨 **LuCI 主题可选** — 6 个预设（`argon` / `kucat` / `aurora` / `design` / `shadcn` / `fluent`），
+- 🎨 **LuCI 主题可选** — 6 个预设（`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`），
   默认 `argon`，自动映射主题包 + 对应的 config 应用
 - 🌐 **默认管理 IP** — 通过 `uci-defaults` 在首次启动自动写入
 - 🔑 **root 密码** — 构建时算成 SHA-512 哈希，**镜像内不留明文**（首启写入 `/etc/shadow`）
@@ -84,7 +84,7 @@ jobs:
 | `rootfs_partsize` | ❌ | `1024` | 软件包分区大小（MB）。默认 1024 让镜像保持小巧，需要更多空间再调大 |
 | `lan_ip` | ❌ | `192.168.1.1` | 默认管理 IP（写入 uci-defaults） |
 | `web_server` | ❌ | `uhttpd` | Web 服务器：`uhttpd`（默认，装 luci）或 `nginx`（装 luci-nginx + 首启 nginx 配置） |
-| `theme` | ❌ | `argon` | LuCI 主题预设：`argon`（默认）/ `kucat` / `aurora` / `design` / `shadcn` / `fluent`，不设置或无效值默认 argon |
+| `theme` | ❌ | `argon` | LuCI 主题预设：`argon`（默认）/ `vantage` / `aurora` / `design` / `shadcn` / `fluent`，不设置或无效值默认 argon |
 | `feed_host` | ❌ | `https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages` | 写进固件的插件源基地址，可换 CDN 镜像，如 `https://cdn.jsdelivr.net/gh/MinimaxFlora/Extras_Paclages` |
 | `root_password` | ❌ | *(空)* | 固件 root 密码；只嵌入 SHA-512 哈希，留空保持默认空密码 |
 | `packages` | ❌ | *(空)* | 额外插件，**空格分隔** |
@@ -141,13 +141,13 @@ service nginx restart
 | 预设值 | 安装包 |
 | ------ | ------ |
 | `argon`（默认） | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
-| `kucat` | `luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn` |
+| `vantage` | `luci-theme-vantage luci-app-vantage` |
 | `aurora` | `luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn` |
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
 
-用法：`theme: argon` / `theme: kucat` / `theme: aurora` / `theme: design` / `theme: shadcn` / `theme: fluent`
+用法：`theme: argon` / `theme: vantage` / `theme: aurora` / `theme: design` / `theme: shadcn` / `theme: fluent`
 
 ## 首次启动自动配置（files/etc/uci-defaults/99-custom.sh）
 
