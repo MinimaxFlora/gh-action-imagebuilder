@@ -1,0 +1,131 @@
+name: Self-test
+
+# 每次改动都真跑一遍镜像构建（24.x opkg + 25.x apk 两条路径），
+# 断言产物、包列表、FILES 注入都到位，避免再出现"发版即坏"。
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build x86-64 @ ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['24', '25']
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # ImageBuilder tarball 缓存：key 固定到系列，命中后省掉 40MB 下载
+      - name: Cache ImageBuilder
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/imagebuilder
+          key: ib-x86-64-${{ matrix.version }}-v1
+
+      - name: Build firmware
+        id: build
+        uses: ./
+        with:
+          arch: x86-64
+          version: ${{ matrix.version }}
+          profile: generic
+          rootfs_partsize: 512
+          theme: argon
+          # 覆盖 quickfile -> nginx 自动切换，以及第三方包导入
+          packages: luci-app-quickfile
+          root_password: 'self-test-only'
+
+      - name: Assert firmware output
+        run: |
+          set -euo pipefail
+          d="${{ steps.build.outputs.firmware_dir }}"
+          echo "firmware_dir=$d"
+          [[ -d "$d" ]] || { echo "::error::firmware_dir 无效"; exit 1; }
+
+          imgs=$(find "$d" -name '*.img.gz' | wc -l)
+          echo "img.gz 数量: $imgs"
+          (( imgs >= 1 )) || { echo "::error::没有产物"; exit 1; }
+
+          files="${{ steps.build.outputs.firmware_files }}"
+          echo "firmware_files:"; printf '%s\n' "$files"
+          [[ -n "$files" ]] || { echo "::error::firmware_files 为空"; exit 1; }
+          while IFS= read -r f; do
+            [[ -f "$f" ]] || { echo "::error::firmware_files 指向不存在的文件 $f"; exit 1; }
+          done <<< "$files"
+
+          sha="${{ steps.build.outputs.main_image_sha256 }}"
+          [[ "${#sha}" -eq 64 ]] || { echo "::error::main_image_sha256 异常: $sha"; exit 1; }
+
+      - name: Assert package list
+        run: |
+          set -euo pipefail
+          d="${{ steps.build.outputs.firmware_dir }}"
+          m="${{ steps.build.outputs.manifest_path }}"
+          [[ -f "$m" ]] || { echo "::error::manifest 不存在"; exit 1; }
+
+          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx"
+          for p in $need; do
+            grep -q "^${p} " "$m" || { echo "::error::manifest 缺包 $p"; exit 1; }
+          done
+
+          # dnsmasq 必须被 -dnsmasq 换掉（dnsmasq-full 占位）
+          if grep -qE '^dnsmasq ' "$m"; then
+            echo "::error::dnsmasq 与 dnsmasq-full 并存"; exit 1
+          fi
+          echo "包列表断言通过（$(wc -l < "$m") 行 manifest）"
+
+      - name: Assert files/ overlay landed in rootfs
+        run: |
+          set -euo pipefail
+          d="${{ steps.build.outputs.firmware_dir }}"
+          r=$(find "$d" -name '*rootfs.tar.gz' | head -1)
+          [[ -f "$r" ]] || { echo "::error::没有 rootfs.tar.gz"; exit 1; }
+          list=$(tar -tzf "$r")
+          for want in ./etc/banner ./etc/openwrt_build.json ./etc/uci-defaults/99-custom.sh; do
+            grep -qx "$want" <<<"$list" || { echo "::error::rootfs 缺 $want"; exit 1; }
+          done
+          # 首启脚本不能残留未替换的占位符
+          if tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh | grep -q '__[A-Z_]*__'; then
+            echo "::error::99-custom.sh 仍有未替换的占位符"; exit 1
+          fi
+          # 版本/架构写进了 build.json
+          tar -xzOf "$r" ./etc/openwrt_build.json | tee build.json
+          grep -q "\"arch\": \"x86-64\"" build.json || { echo "::error::build.json arch 不对"; exit 1; }
+          echo "FILES 注入断言通过"
+
+      - name: Assert version-specific package format
+        run: |
+          set -euo pipefail
+          d="${{ steps.build.outputs.firmware_dir }}"
+          m="${{ steps.build.outputs.manifest_path }}"
+          if [[ "${{ matrix.version }}" == "24" ]]; then
+            grep -q '^apk ' "$m" && { echo "::error::24.x 不该装 apk"; exit 1; }
+            grep -q '^libustream-openssl' "$m" || { echo "::error::24.x 缺 libustream-openssl"; exit 1; }
+            echo "24.x（opkg）断言通过"
+          else
+            grep -q '^apk-openssl ' "$m" || { echo "::error::25.x 缺 apk-openssl"; exit 1; }
+            grep -q '^libustream-openssl' "$m" || { echo "::error::25.x 缺 libustream-openssl"; exit 1; }
+            echo "25.x（apk）断言通过"
+          fi
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.version }}
+          path: |
+            imagebuilder-build.log
+          if-no-files-found: ignore

@@ -1,10 +1,10 @@
 name: 'Build OpenWrt Firmware with ImageBuilder'
 description: >-
   Build customized OpenWrt firmware by downloading the official
-  openwrt-imagebuilder tarball directly from this repository's releases
-  (no Docker needed). Supports x86 / Rockchip targets, automatic latest
-  release detection for the 24.x / 25.x series, default LAN IP, configurable
-  rootfs size, PPPoE provisioning and extra packages.
+  openwrt-imagebuilder tarball from downloads.openwrt.org (no Docker needed).
+  Supports x86 / Rockchip targets, automatic latest-release detection for the
+  24.x / 25.x series, default LAN IP, configurable rootfs size, PPPoE
+  provisioning and extra packages.
 author: MinimaxFlora
 
 branding:
@@ -14,18 +14,18 @@ branding:
 inputs:
   arch:
     description: >-
-      Target device architecture. Available tarballs in this repo's releases:
-      x86-64, x86-generic, x86-geode, x86-legacy, rockchip-armv8.
+      Target device architecture: x86-64, x86-generic, x86-geode, x86-legacy,
+      rockchip-armv8.
     required: true
     default: 'x86-64'
 
   version:
     description: >-
-      OpenWrt release series: '24' or '25'. The action auto-detects the
-      latest tag of that series in this repository (v24.x or v25.x).
-      An exact version like '24.10.8' is also accepted.
+      OpenWrt release series: '25' (apk) or '24' (opkg). The action detects the
+      latest stable release of that series from downloads.openwrt.org
+      (.versions.json). An exact version like '24.10.8' is also accepted.
     required: false
-    default: '24'
+    default: '25'
 
   profile:
     description: >-
@@ -37,9 +37,10 @@ inputs:
   rootfs_partsize:
     description: >-
       Root filesystem partition size in MB (only applied where supported).
-      e.g. 1024 / 2048 / 4096
+      Default 1024 keeps the image small; raise it (2048 / 4096) if you need
+      more room for packages.
     required: false
-    default: '2048'
+    default: '1024'
 
   lan_ip:
     description: >-
@@ -59,7 +60,7 @@ inputs:
     description: >-
       Web server / LuCI variant. 'uhttpd' (default) installs LuCI with
       uhttpd; 'nginx' installs luci-nginx and applies the nginx server
-      config on first boot.
+      config on first boot. Packages containing 'quickfile' force nginx.
     required: false
     default: 'uhttpd'
 
@@ -69,6 +70,14 @@ inputs:
       design / shadcn / fluent. Unset or invalid values fall back to argon.
     required: false
     default: 'argon'
+
+  feed_host:
+    description: >-
+      Base URL of the Extras_Paclages feed baked into the firmware
+      (no trailing slash). Override it to use a CDN mirror, e.g.
+      'https://cdn.jsdelivr.net/gh/MinimaxFlora/Extras_Paclages'.
+    required: false
+    default: 'https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages'
 
   pppoe_account:
     description: >-
@@ -88,8 +97,9 @@ inputs:
 
   root_password:
     description: >-
-      Set the root password for the firmware (applied on first boot via
-      uci-defaults). Leave empty to keep the default (no password).
+      Set the root password for the firmware. Only a SHA-512 hash is embedded
+      in the image (written to /etc/shadow on first boot); the plaintext never
+      lands in the firmware. Leave empty to keep the default (no password).
     required: false
     default: ''
 
@@ -99,6 +109,24 @@ outputs:
       Directory containing the built firmware images
       (<workspace>/.imagebuilder/bin/targets).
     value: ${{ steps.build.outputs.firmware_dir }}
+
+  firmware_files:
+    description: >-
+      Newline separated list of flashable images (*combined*.img.gz,
+      falling back to *.img.gz without rootfs images).
+    value: ${{ steps.build.outputs.firmware_files }}
+
+  main_image_path:
+    description: 'Absolute path of the primary flashable image.'
+    value: ${{ steps.build.outputs.main_image_path }}
+
+  main_image_sha256:
+    description: 'sha256 of the primary flashable image.'
+    value: ${{ steps.build.outputs.main_image_sha256 }}
+
+  manifest_path:
+    description: 'Path of the ImageBuilder .manifest file.'
+    value: ${{ steps.build.outputs.manifest_path }}
 
 runs:
   using: composite
@@ -118,5 +146,6 @@ runs:
         INPUT_PACKAGES: ${{ inputs.packages }}
         INPUT_WEB_SERVER: ${{ inputs.web_server }}
         INPUT_THEME: ${{ inputs.theme }}
+        INPUT_FEED_HOST: ${{ inputs.feed_host }}
       run: |
         bash "${{ github.action_path }}/entrypoint.sh"
