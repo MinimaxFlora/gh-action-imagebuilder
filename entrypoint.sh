@@ -10,7 +10,8 @@
 #    2.  Resolve the OpenWrt release version (.versions.json, HTML fallback)
 #    3.  Download + sha256 verify + extract the ImageBuilder tarball
 #    4.  Prepare files/ (build manifest, uci-defaults, banner, signing key)
-#    5.  Import third-party packages (.run / .ipk / .apk) into packages/
+#    5.  Import third-party packages (.ipk / .apk) from the helloworld +
+#        package feeds (opkg branch) into packages/
 #    6.  Assemble the package list (version-conditional defaults)
 #    7.  make image (with readable failure diagnostics)
 #    8.  Expose outputs (firmware_dir / firmware_files / manifest / sha256)
@@ -47,9 +48,12 @@ ROOT_PASSWORD="${INPUT_ROOT_PASSWORD:-}"
 USER_PACKAGES="${INPUT_PACKAGES:-}"
 WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"        # uhttpd / nginx
 THEME="${INPUT_THEME:-argon}"                   # argon/vantage/aurora/design/shadcn/fluent
-# Extras_Paclages 源主机（固件里写入的插件源地址，可换 jsDelivr/CDN/自建镜像）
-FEED_HOST="${INPUT_FEED_HOST:-https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages}"
-FEED_HOST="${FEED_HOST%/}"
+# 第三方源：openwrt_helloworld + openwrt_package 两仓 opkg 分支直接克隆；
+# 固件内写入两源已上线域名（两源同一把签名公钥，key/ 预置）
+FEED_REPOS=(
+  "openwrt_helloworld|https://github.com/MinimaxFlora/openwrt_helloworld.git|https://opkg.tatalvpai.vip"
+  "openwrt_package|https://github.com/MinimaxFlora/openwrt_package.git|https://package.tatalvpai.vip"
+)
 
 WORKSPACE="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
 ACTION_PATH="${GITHUB_ACTION_PATH:?GITHUB_ACTION_PATH is required}"
@@ -146,13 +150,14 @@ elif [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# 包格式：25.x 起 apk，24.x 仍是 opkg
+# 包格式：25.x 起 apk，24.x 仍是 opkg；两源 opkg 分支按 openwrt-<major.minor>/<arch> 组织
 if [[ "${VERSION}" == 25* ]]; then
-  SRC_BRANCH="apk"
+  PKG_FORMAT="apk"
 else
-  SRC_BRANCH="ipk"
+  PKG_FORMAT="ipk"
 fi
-echo -e "${C_CYAN}>>${C_RESET} 第三方包格式 .${SRC_BRANCH} · 源分支 ${SRC_BRANCH}"
+FEED_DIR="openwrt-${VERSION%.*}/${FEED_FOLDER}"
+echo -e "${C_CYAN}>>${C_RESET} 第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
 
 # -----------------------------------------------------------------------------
 # 3. Download + verify + extract the ImageBuilder tarball
@@ -307,9 +312,9 @@ fi
 UCI_SCRIPT="${IB_DIR}/files/etc/uci-defaults/99-custom.sh"
 python3 - "${ACTION_PATH}/files/etc/uci-defaults/99-custom.sh" "${UCI_SCRIPT}" \
   "${LAN_BLOCK}" "${PPPOE_BLOCK}" "${ROOT_PW_BLOCK}" "${NGINX_BLOCK}" \
-  "${VERSION}" "${ROOTFS_PARTSIZE}" "${FEED_HOST}" <<'PYEOF'
+  "${VERSION}" "${ROOTFS_PARTSIZE}" "${FEED_DIR}" <<'PYEOF'
 import sys
-tmpl, out, lan, pppoe, rootpw, nginx, ver, partsize, feedhost = sys.argv[1:10]
+tmpl, out, lan, pppoe, rootpw, nginx, ver, partsize, feeddir = sys.argv[1:10]
 content = open(tmpl, encoding='utf-8').read()
 pairs = (
     ('__LAN_BLOCK__', lan),
@@ -318,7 +323,7 @@ pairs = (
     ('__NGINX_BLOCK__', nginx),
     ('__OPENWRT_VERSION__', ver),
     ('__ROOTFS_PARTSIZE__', partsize),
-    ('__FEED_HOST__', feedhost),
+    ('__FEED_DIR__', feeddir),
 )
 for key, val in pairs:
     if key not in content:
@@ -332,7 +337,7 @@ chmod +x "${UCI_SCRIPT}"
 cp -f "${ACTION_PATH}/files/etc/banner" "${IB_DIR}/files/etc/banner"
 
 # 4h. 签名公钥：唯一来源是仓库 key/，按包格式各放一把
-if [[ "${SRC_BRANCH}" == "apk" ]]; then
+if [[ "${PKG_FORMAT}" == "apk" ]]; then
   mkdir -p "${IB_DIR}/files/etc/apk/keys"
   cp -f "${ACTION_PATH}/key/key-build.pem" "${IB_DIR}/files/etc/apk/keys/key-build.pem"
   echo -e "${C_CYAN}>>${C_RESET} 已预置 apk 签名公钥: /etc/apk/keys/key-build.pem"
@@ -350,60 +355,66 @@ true
 
 # -----------------------------------------------------------------------------
 # 5. Import third-party packages into packages/
-#    只取目标架构目录（sparse checkout），不再整分支 clone 三个架构的包
+#    两源（helloworld + package）opkg 分支 sparse 克隆 openwrt-<版本>/<arch>
+#    目录，.ipk/.apk 平铺导入；重叠包（v2ray-geoip/geosite）按包名去重，
+#    先导入的 helloworld 优先。
 # -----------------------------------------------------------------------------
 clone_feed() {
-  local url="$1" dest="$2" branch="$3" folder="$4"
+  local url="$1" dest="$2" folder="$3"
   rm -rf "${dest}"
-  # 优先：blob 过滤 + sparse，只下载需要的架构目录
-  if git clone -q --depth=1 --filter=blob:none --sparse --branch "${branch}" "${url}" "${dest}" 2>/dev/null \
+  if git clone -q --depth=1 --filter=blob:none --sparse --branch opkg "${url}" "${dest}" 2>/dev/null \
      && (cd "${dest}" && git sparse-checkout set "${folder}" >/dev/null 2>&1); then
     return 0
   fi
-  # 回退：老版本 git 或服务端不支持 filter
   rm -rf "${dest}"
-  git clone -q --depth=1 --branch "${branch}" "${url}" "${dest}" 2>/dev/null
+  git clone -q --depth=1 --branch opkg "${url}" "${dest}" 2>/dev/null
 }
 
-if clone_feed "https://github.com/MinimaxFlora/Extras_Paclages.git" \
-              "${IB_DIR}/pkg-repo" "${SRC_BRANCH}" "${FEED_FOLDER}"; then
-  SRC_ARCH_DIR="${IB_DIR}/pkg-repo/${FEED_FOLDER}"
-  if [[ -d "${SRC_ARCH_DIR}" ]]; then
-    mv -f "${SRC_ARCH_DIR}"/* "${PKG_DIR_PATH}/" 2>/dev/null || true
-    echo -e "${C_CYAN}>>${C_RESET} 已导入 ${FEED_FOLDER} 架构第三方包 (${SRC_BRANCH} 分支):"
-    ls -1 "${PKG_DIR_PATH}" | sed 's/^/     - /' || true
+# 包名提取：ipk 为 <name>_<version>_<arch>.ipk；apk 为 <name>-<version>.apk
+pkg_name_of() {
+  local base="${1##*/}"
+  if [[ "${base}" == *.ipk ]]; then
+    echo "${base%%_*}"
   else
-    echo "::warning::Extras_Paclages ${SRC_BRANCH} 分支中未找到 ${FEED_FOLDER} 目录"
+    base="${base%.apk}"
+    echo "${base}" | sed -E 's/-[0-9].*//' 
   fi
-else
-  echo "::warning::克隆 Extras_Paclages 失败，本次构建不含第三方包"
-fi
+}
 
-EXPECTED_EXT=".${SRC_BRANCH}"
+declare -A IMPORTED_PKGS=()
+IMPORTED_COUNT=0
+for feed in "${FEED_REPOS[@]}"; do
+  IFS='|' read -r feed_name feed_url _feed_host <<<"${feed}"
+  dest="${IB_DIR}/feed-${feed_name}"
+  if ! clone_feed "${feed_url}" "${dest}" "${FEED_DIR}"; then
+    echo "::warning::克隆 ${feed_name} opkg 分支失败，跳过该源"
+    continue
+  fi
+  src_dir="${dest}/${FEED_DIR}"
+  if [[ ! -d "${src_dir}" ]]; then
+    echo "::warning::${feed_name} opkg 分支中未找到 ${FEED_DIR} 目录，跳过该源"
+    continue
+  fi
+  count=0
+  shopt -s nullglob
+  for f in "${src_dir}"/*."${PKG_FORMAT}"; do
+    name="$(pkg_name_of "${f}")"
+    [[ -n "${IMPORTED_PKGS[${name}]:-}" ]] && continue
+    cp -f "${f}" "${PKG_DIR_PATH}/"
+    IMPORTED_PKGS["${name}"]=1
+    count=$((count + 1))
+  done
+  shopt -u nullglob
+  IMPORTED_COUNT=$((IMPORTED_COUNT + count))
+  echo -e "${C_CYAN}>>${C_RESET} 已从 ${feed_name} 导入 ${count} 个 .${PKG_FORMAT} 包 (${FEED_DIR})"
+done
+echo -e "${C_CYAN}>>${C_RESET} 第三方包合计导入 ${IMPORTED_COUNT} 个（按包名去重）"
 
+EXPECTED_EXT=".${PKG_FORMAT}"
 shopt -s nullglob
-RUN_FILES=( "${PKG_DIR_PATH}"/*.run )
 PKG_FILES=( "${PKG_DIR_PATH}"/*"${EXPECTED_EXT}" )
 shopt -u nullglob
-
-echo -e "${C_CYAN}>>${C_RESET} packages/ 内容: ${#RUN_FILES[@]} 个 .run | ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
-
-if (( ${#RUN_FILES[@]} > 0 )); then
-  echo -e "${C_CYAN}>>${C_RESET} 检测到 .run 安装包，开始解压..."
-  for f in "${RUN_FILES[@]}"; do
-    chmod +x "$f"
-    if "$f" --noexec --keep --target "${PKG_DIR_PATH}/" >/dev/null 2>&1; then
-      rm -f "$f"
-      echo -e "${C_CYAN}>>${C_RESET} 已解压: ${f##*/}"
-    else
-      echo "::warning::解包失败: ${f}"
-    fi
-  done
-  shopt -s nullglob
-  PKG_FILES=( "${PKG_DIR_PATH}"/*"${EXPECTED_EXT}" )
-  shopt -u nullglob
-  echo -e "${C_CYAN}>>${C_RESET} 解压后 ${EXPECTED_EXT} 包数量: ${#PKG_FILES[@]}"
-fi
+echo -e "${C_CYAN}>>${C_RESET} packages/ 内容: ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
 
 # -----------------------------------------------------------------------------
 # 6. Assemble the package list
@@ -425,7 +436,7 @@ DEFAULT_PACKAGES=(
   "openssh-sftp-server"
 )
 
-if [[ "${SRC_BRANCH}" == "apk" ]]; then
+if [[ "${PKG_FORMAT}" == "apk" ]]; then
   # apk-tools 3：换 openssl 变体（apk-* 只存在于 25.x）
   DEFAULT_PACKAGES+=("-apk-mbedtls" "-libustream-mbedtls")
   DEFAULT_PACKAGES+=("apk-openssl" "libustream-openssl")
@@ -463,9 +474,13 @@ case "${PLATFORM}" in
   x86)      AUTOCORE_PACKAGE="autocore-x86" ;;
   rockchip) AUTOCORE_PACKAGE="autocore-arm" ;;
 esac
-if [[ -n "${AUTOCORE_PACKAGE}" ]]; then
+# 两源当前不产出 autocore（package 源码有但目标限定未进 feed），
+# 导入包里存在才加入，避免 25.x apk 缺包硬失败 / 24.x 静默缺包
+if [[ -n "${AUTOCORE_PACKAGE}" && -n "${IMPORTED_PKGS[${AUTOCORE_PACKAGE}]:-}" ]]; then
   DEFAULT_PACKAGES+=( "${AUTOCORE_PACKAGE}" )
   echo -e "${C_CYAN}>>${C_RESET} 已添加硬件信息包: ${AUTOCORE_PACKAGE}"
+elif [[ -n "${AUTOCORE_PACKAGE}" ]]; then
+  echo -e "${C_YELLOW}>>${C_RESET} 两源无 ${AUTOCORE_PACKAGE} 包，跳过硬件信息包"
 fi
 
 PACKAGES="${DEFAULT_PACKAGES[*]}"

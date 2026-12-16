@@ -39,18 +39,22 @@ if wget -q --spider -T 8 https://mirrors.cloud.tencent.com/openwrt/ 2>/dev/null;
   done
 fi
 
-# Extras_Paclages 插件源（幂等追加；签名公钥已预置到镜像）
+# 第三方插件源：helloworld + package 两源（同一把签名公钥已预置到镜像）
 # 首次开机网络可能未就绪，这里只写配置，不执行 update
 if command -v apk >/dev/null 2>&1; then
-  FEED="__FEED_HOST__/apk/$(cat /etc/apk/arch)/packages.adb"
   mkdir -p /etc/apk/repositories.d
-  grep -qxF "$FEED" /etc/apk/repositories.d/customfeeds.list 2>/dev/null \
-    || echo "$FEED" >> /etc/apk/repositories.d/customfeeds.list
+  for host in https://opkg.tatalvpai.vip https://package.tatalvpai.vip; do
+    FEED="$host/__FEED_DIR__/packages.adb"
+    grep -qxF "$FEED" /etc/apk/repositories.d/customfeeds.list 2>/dev/null \
+      || echo "$FEED" >> /etc/apk/repositories.d/customfeeds.list
+  done
 elif command -v opkg >/dev/null 2>&1; then
-  . /etc/openwrt_release
-  FEED="__FEED_HOST__/ipk/${DISTRIB_ARCH}"
-  grep -qF "$FEED" /etc/opkg/customfeeds.conf 2>/dev/null \
-    || echo "src/gz openwrt_extras $FEED" >> /etc/opkg/customfeeds.conf
+  for pair in "helloworld https://opkg.tatalvpai.vip" "package https://package.tatalvpai.vip"; do
+    set -- $pair
+    FEED="$2/__FEED_DIR__"
+    grep -qF "$FEED" /etc/opkg/customfeeds.conf 2>/dev/null \
+      || echo "src/gz $1 $FEED" >> /etc/opkg/customfeeds.conf
+  done
 fi
 
 exit 0

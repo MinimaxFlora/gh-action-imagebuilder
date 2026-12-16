@@ -32,9 +32,10 @@ OpenWrt 固件。自动检测 24.x / 25.x 最新稳定版，支持 Web 服务器
   OpenWrt 版本、profile、主题与构建时间
 - 🎨 **彩色 SSH 登录横幅** — 内置 SSRIP 彩色 banner（`files/etc/banner`，
   参考 immortalwrt-mt798x 原版），SSH 登录即显示
-- 📦 **第三方插件** — 从 [Extras_Paclages](https://github.com/MinimaxFlora/Extras_Paclages)
-  自动导入：24.x → `ipk` 分支，25.x → `apk` 分支，按架构分类直接存放
-  `.ipk` / `.apk` 插件包（兼容旧的 `.run` 自解压包，有 `.run` 时自动解压）
+- 📦 **第三方插件** — 从 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld)
+  与 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 两源自动导入：
+  直接 sparse 克隆两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录（24.x → `.ipk`，
+  25.x → `.apk`），重叠包按包名去重
 - 🎨 **美化构建输出** — 彩色 ANSI banner + 构建参数面板 + 失败时的可疑包名汇总
 
 ## 使用
@@ -85,7 +86,6 @@ jobs:
 | `lan_ip` | ❌ | `192.168.1.1` | 默认管理 IP（写入 uci-defaults） |
 | `web_server` | ❌ | `uhttpd` | Web 服务器：`uhttpd`（默认，装 luci）或 `nginx`（装 luci-nginx + 首启 nginx 配置） |
 | `theme` | ❌ | `argon` | LuCI 主题预设：`argon`（默认）/ `vantage` / `aurora` / `design` / `shadcn` / `fluent`，不设置或无效值默认 argon |
-| `feed_host` | ❌ | `https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages` | 写进固件的插件源基地址，可换 CDN 镜像，如 `https://cdn.jsdelivr.net/gh/MinimaxFlora/Extras_Paclages` |
 | `root_password` | ❌ | *(空)* | 固件 root 密码；只嵌入 SHA-512 哈希，留空保持默认空密码 |
 | `packages` | ❌ | *(空)* | 额外插件，**空格分隔** |
 
@@ -161,31 +161,36 @@ service nginx restart
 - ZeroWrt 系统标识（openwrt_release / os-release）
 - 主机名 `ZeroWrt`
 - 官方源换腾讯镜像（**先探活**，镜像不可用时保持官方源，避免 `opkg/apk update` 永久失败）
-- 写入 Extras_Paclages 插件源（**幂等**，重复执行不会重复追加）
+- 写入 helloworld + package 两源插件源（**幂等**，重复执行不会重复追加）
 
-## 第三方插件（Extras_Paclages）
+## 第三方插件（helloworld + package 两源）
 
-插件仓库 [Extras_Paclages](https://github.com/MinimaxFlora/Extras_Paclages) 按分支 + 架构组织：
+插件来自两个签名软件源，两仓结构统一，`opkg` 分支按版本 + 架构组织：
+
+- [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
+- [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
 
 ```
-apk (25.x) / ipk (24.x)
-├── x86_64/              # x86-64 架构 → 直接放 .ipk / .apk 插件包
-├── aarch64_generic/     # rockchip armv8（如 nanopi R4S 等）
-└── aarch64_cortex-a53/  # 其他 aarch64 设备
+opkg 分支
+├── openwrt-24.10/<arch>/   # .ipk + Packages/Packages.gz/Packages.sig
+└── openwrt-25.12/<arch>/   # .apk + packages.adb/index.json
+    # arch = x86_64 / aarch64_generic / aarch64_cortex-a53
 ```
 
-构建时自动导入与目标架构匹配的文件夹：
+构建时 sparse 克隆两仓 `opkg` 分支中与目标版本/架构匹配的目录，`.ipk` / `.apk`
+平铺导入 ImageBuilder `packages/`；两源重叠包（`v2ray-geoip` / `v2ray-geosite`）
+按包名去重，helloworld 优先。
 
-| 架构（arch 参数） | 导入文件夹 |
+| 架构（arch 参数） | 导入目录 |
 | ---------------- | ---------- |
-| `x86-64` 等 x86 系 | `x86_64/` |
-| `rockchip-armv8` | `aarch64_generic/` |
+| `x86-64` 等 x86 系 | `openwrt-<版本>/x86_64/` |
+| `rockchip-armv8` | `openwrt-<版本>/aarch64_generic/` |
 
-> 兼容性：分支内若存在 `.run` 自解压包，会自动解压（`--noexec` 只解压不执行脚本），
-> 产物直接平铺在 `packages/` 根目录。
+固件里同时预置两源共用的**签名公钥**（24.x → `/etc/opkg/keys`，25.x → `/etc/apk/keys`），
+首启写入两个源地址，开箱即可直接 `opkg install` / `apk add` 源里的插件。
 
-固件里同时会预置该源的**签名公钥**（24.x → `/etc/opkg/keys`，25.x → `/etc/apk/keys`），
-开箱即可直接 `opkg install` / `apk add` 源里的插件。
+> 注：两源当前不产出 `autocore-x86` / `autocore-arm`，导入包里存在时才自动加入默认包列表，
+> 不存在则跳过（避免 25.x apk 缺包硬失败）。
 
 ## 工作原理
 
@@ -196,8 +201,8 @@ apk (25.x) / ipk (24.x)
 3. 解压 ImageBuilder
 4. 写入 `files/`：`/etc/banner`、`/etc/openwrt_build.json`、按包格式生成 `99-custom.sh`、
    预置签名公钥
-5. 克隆 Extras_Paclages 对应分支（24.x → `ipk`，25.x → `apk`）
-6. 把架构同名文件夹内的 `.ipk` / `.apk` 包直接**移动**进 `packages/`（有 `.run` 则自动解压）
+5. sparse 克隆 helloworld + package 两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录
+6. 把两源 `.ipk` / `.apk` 包平铺导入 `packages/`，重叠包按包名去重
 7. 25.x 手动生成 `packages.adb` 索引并关闭构建期签名校验（官方 issue #23154），失败即中断
 8. 组装软件包列表：共有包 + 版本专属包（apk / opkg 各一套）+ Web 服务器 + 主题 + 用户包，去重后使用
 9. `make image PROFILE=... PACKAGES=... FILES=... ROOTFS_PARTSIZE=...`，
@@ -220,7 +225,7 @@ apk (25.x) / ipk (24.x)
 
 - 通过 Git tag 管理版本（当前 `v8.0`），引用时用 `@v8.0`
 - `v8.0` 起：`version` 默认 `25`、`rootfs_partsize` 默认 `1024`、包列表按 24/25 分支拆分
-  （修掉 24.x 因 `apk-openssl` 必挂的问题）、root 密码只存哈希、新增 `feed_host` 与 4 个输出
+  （修掉 24.x 因 `apk-openssl` 必挂的问题）、root 密码只存哈希、新增 4 个输出
 - 版本号在构建输出中自动显示（取自 `GITHUB_ACTION_REF`）
 
 ## License

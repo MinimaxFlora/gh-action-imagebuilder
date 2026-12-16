@@ -71,14 +71,6 @@ inputs:
     required: false
     default: 'argon'
 
-  feed_host:
-    description: >-
-      Base URL of the Extras_Paclages feed baked into the firmware
-      (no trailing slash). Override it to use a CDN mirror, e.g.
-      'https://cdn.jsdelivr.net/gh/MinimaxFlora/Extras_Paclages'.
-    required: false
-    default: 'https://raw.githubusercontent.com/MinimaxFlora/Extras_Paclages'
-
   pppoe_account:
     description: >-
       Broadband account for PPPoE (pass from repository secrets in the
@@ -146,6 +138,5 @@ runs:
         INPUT_PACKAGES: ${{ inputs.packages }}
         INPUT_WEB_SERVER: ${{ inputs.web_server }}
         INPUT_THEME: ${{ inputs.theme }}
-        INPUT_FEED_HOST: ${{ inputs.feed_host }}
       run: |
         bash "${{ github.action_path }}/entrypoint.sh"
