@@ -50,10 +50,15 @@ package must shadow an official one.
 
 `99-custom.sh` writes both feeds on first boot:
 
-- 24.x: two `src/gz` lines (`helloworld`, `package`) in
+- 24.x: three `src/gz` lines (`helloworld`, `package`, `package_kmod`) in
   `/etc/opkg/customfeeds.conf`, verified with `key-build.pub`.
-- 25.x: two `.../openwrt-25.12/<arch>/packages.adb` lines in
+- 25.x: three `.../openwrt-25.12/<arch>/packages.adb` lines in
   `/etc/apk/repositories.d/customfeeds.list`, verified with `key-build.pem`.
+
+Kernel modules (e.g. `kmod-tcp-bbr3`) publish under the package feed's
+`kmod/` subfolder with their own signed index, because they are locked to
+the exact kernel version hash of each series/arch. The entrypoint imports
+both the feed root and `kmod/` into the ImageBuilder `packages/` directory.
 
 ## Adding a theme preset
 

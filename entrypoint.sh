@@ -417,7 +417,8 @@ for feed in "${FEED_REPOS[@]}"; do
   fi
   count=0
   shopt -s nullglob
-  for f in "${src_dir}"/*."${PKG_FORMAT}"; do
+  # Kernel modules publish under kmod/ (kernel-version locked); import both levels
+  for f in "${src_dir}"/*."${PKG_FORMAT}" "${src_dir}"/kmod/*."${PKG_FORMAT}"; do
     name="$(pkg_name_of "${f}")"
     [[ -n "${IMPORTED_PKGS[${name}]:-}" ]] && continue
     cp -f "${f}" "${PKG_DIR_PATH}/"
