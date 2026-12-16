@@ -1,46 +1,56 @@
-# gh-action-imagebuilder
+<p align="center">
+  <img src="assets/banner.jpg" alt="gh-action-imagebuilder" width="100%">
+</p>
 
-![GitHub license](https://img.shields.io/github/license/MinimaxFlora/gh-action-imagebuilder?style=flat-square)
-![GitHub stars](https://img.shields.io/github/stars/MinimaxFlora/gh-action-imagebuilder?style=flat-square)
-![OpenWrt](https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12-00A98F?style=flat-square&logo=openwrt&logoColor=white)
-![Release](https://img.shields.io/badge/版本-v8.0-56d4dd?style=flat-square)
+<p align="center">
+  <strong>OpenWrt 24.10 / 25.12 · Official ImageBuilder · GitHub Actions automated builds</strong>
+</p>
 
-GitHub Composite Action：**从 OpenWrt 官方直接下载 ImageBuilder**（无需 Docker）构建定制化
-OpenWrt 固件。自动检测 24.x / 25.x 最新稳定版，支持 Web 服务器选择、LuCI 主题定制、
-预设默认管理 IP、root 密码、rootfs 空间、PPPoE 拨号、ZeroWrt 系统标识、
-彩色 SSH 登录横幅以及第三方插件。
+<p align="center">
+  <a href="https://github.com/MinimaxFlora/gh-action-imagebuilder/actions/workflows/selftest.yml"><img alt="Self-test" src="https://github.com/MinimaxFlora/gh-action-imagebuilder/actions/workflows/selftest.yml/badge.svg"></a>
+  <a href="https://github.com/MinimaxFlora/gh-action-imagebuilder/releases"><img alt="Release" src="https://img.shields.io/github/v/release/MinimaxFlora/gh-action-imagebuilder?label=release&color=blue"></a>
+  <a href="https://github.com/MinimaxFlora/gh-action-imagebuilder/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/MinimaxFlora/gh-action-imagebuilder?label=stars&color=yellow"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <img alt="OpenWrt" src="https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12-00A98F?logo=openwrt&logoColor=white">
+  <img alt="Targets" src="https://img.shields.io/badge/targets-x86--64%20%7C%20ARM-informational">
+</p>
 
-## 功能特性
+<p align="center">
+  <a href="README_zh.md">简体中文</a> · <a href="README_zh_TW.md">繁體中文</a> · English · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a>
+</p>
 
-- 📦 **免 Docker** — 直接从 [downloads.openwrt.org](https://downloads.openwrt.org/releases/)
-  官方下载 `openwrt-imagebuilder` 压缩包，解压后直接在 runner 上 `make image`
-- 🔄 **自动检测版本** — 设置 `24` 或 `25`，从官方 `.versions.json` 读取该系列最新稳定版
-  （如 v24.10.8 / v25.12.6），**无需手动维护版本号**
-- ✅ **下载即校验** — ImageBuilder 压缩包对官方 `sha256sums` 校验，失败自动重试一次
-- ⚡ **缓存** — 命中 `~/.cache/imagebuilder` 时不再重复下载（可用 `actions/cache` 持久化）
-- 🖥️ **支持的架构**：`x86-64`、`x86-generic`、`x86-geode`、`x86-legacy`、`rockchip-armv8`
-- 🌐 **Web 服务器可选** — `uhttpd`（默认，装 `luci`）或 `nginx`（装 `luci-nginx`
-  并首启自动写入 nginx uci 配置）
-- 🎨 **LuCI 主题可选** — 6 个预设（`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`），
-  默认 `argon`，自动映射主题包 + 对应的 config 应用
-- 🌐 **默认管理 IP** — 通过 `uci-defaults` 在首次启动自动写入
-- 🔑 **root 密码** — 构建时算成 SHA-512 哈希，**镜像内不留明文**（首启写入 `/etc/shadow`）
-- 🔌 **PPPoE** — 从 secrets 读取账号密码自动配置拨号；不填则 WAN 保持 DHCP（并自动去掉 `ppp`）
-- 🖥️ **ZeroWrt 系统标识** — `DISTRIB_DESCRIPTION=ZeroWrt-<OpenWrt 版本>`、
-  `DISTRIB_REVISION=By MinimaxFlora`，主机名设为 `ZeroWrt`
-- 🧾 **可追溯** — 固件内 `/etc/openwrt_build.json` 记录仓库、commit、run id、action 版本、
-  OpenWrt 版本、profile、主题与构建时间
-- 🎨 **彩色 SSH 登录横幅** — 内置 SSRIP 彩色 banner（`files/etc/banner`，
-  参考 immortalwrt-mt798x 原版），SSH 登录即显示
-- 📦 **第三方插件** — 从 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld)
-  与 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 两源自动导入：
-  直接 sparse 克隆两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录（24.x → `.ipk`，
-  25.x → `.apk`），重叠包按包名去重
-- 🎨 **美化构建输出** — 彩色 ANSI banner + 构建参数面板 + 失败时的可疑包名汇总
+<p align="center">
+  <a href="#-quick-start"><strong>Quick start</strong></a> ·
+  <a href="#-inputs"><strong>Inputs</strong></a> ·
+  <a href="#-third-party-packages"><strong>Package feeds</strong></a> ·
+  <a href="https://github.com/MinimaxFlora/gh-action-imagebuilder/releases"><strong>Releases</strong></a>
+</p>
 
-## 使用
+---
 
-在你的仓库 workflow 中引用：
+A GitHub Composite Action that builds customized OpenWrt firmware by downloading the
+**official ImageBuilder** from [downloads.openwrt.org](https://downloads.openwrt.org/releases/)
+— no Docker, no full source build. It auto-detects the latest stable release of the
+24.x / 25.x series and bakes in your LAN IP, root password, PPPoE, LuCI theme,
+web server and third-party packages.
+
+## ✨ Highlights
+
+|  |  |
+| --- | --- |
+| 📦 **No Docker** | Downloads the official `openwrt-imagebuilder` tarball, verifies it against the official `sha256sums`, and runs `make image` directly on the runner |
+| 🔄 **Auto version detection** | Set `version: 24` or `25` and the latest stable release of that series is read from the official `.versions.json` — no version numbers to maintain |
+| ⚡ **Cached** | A hit in `~/.cache/imagebuilder` skips the download (persist it with `actions/cache`) |
+| 🖥️ **Targets** | `x86-64`, `x86-generic`, `x86-geode`, `x86-legacy`, `rockchip-armv8` |
+| 🌐 **Web server** | `uhttpd` (default, installs `luci`) or `nginx` (installs `luci-nginx`, first-boot nginx config included); selecting QuickFile switches to nginx automatically |
+| 🎨 **LuCI themes** | Six presets — `argon` (default), `vantage`, `aurora`, `design`, `shadcn`, `fluent` — mapped to theme + config packages |
+| 🔑 **Secrets stay secret** | The root password is embedded only as a SHA-512 hash; PPPoE credentials come from repository secrets |
+| 📦 **Third-party packages** | Imported from the signed [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) and [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) feeds, with the shared signing key pre-installed in the firmware |
+| 🧾 **Traceable** | `/etc/openwrt_build.json` in the firmware records repository, commit, run id, action version, OpenWrt version, profile, theme and build time |
+
+## 🚀 Quick start
+
+Reference the action from your own workflow:
 
 ```yaml
 name: Build OpenWrt Firmware
@@ -58,176 +68,174 @@ jobs:
         id: build
         uses: MinimaxFlora/gh-action-imagebuilder@v8.0
         with:
-          arch: x86-64            # 设备架构
-          version: 25             # 25（apk）或 24（opkg），自动检测该系列最新版
-          profile: generic        # 设备 PROFILE
-          rootfs_partsize: 1024   # 软件包空间（MB），默认 1024
-          lan_ip: 192.168.1.1     # 默认管理 IP
-          web_server: uhttpd      # uhttpd（默认）或 nginx
-          theme: argon            # LuCI 主题预设
-          root_password: ${{ secrets.ROOT_PASSWORD }}   # 可选：只把哈希写进镜像
-          packages: luci-app-openclash luci-app-passwall   # 额外插件（空格分隔）
+          arch: x86-64            # target architecture
+          version: 25             # 25 (apk) or 24 (opkg), latest stable auto-detected
+          profile: generic        # device PROFILE
+          rootfs_partsize: 1024   # package space in MB (default 1024)
+          lan_ip: 192.168.1.1     # default management IP
+          web_server: uhttpd      # uhttpd (default) or nginx
+          theme: argon            # LuCI theme preset
+          root_password: ${{ secrets.ROOT_PASSWORD }}   # optional, hash only
+          packages: luci-app-openclash luci-app-passwall   # extra packages, space separated
 
       - name: Upload firmware
         uses: MinimaxFlora/action-gh-release@v1.0
         with:
-          # firmware_files 只含可刷机镜像（combined），不会把 rootfs/kernel 一起上传
+          # firmware_files contains flashable combined images only
           files: ${{ steps.build.outputs.firmware_files }}
 ```
 
-## 输入参数
+## 🧩 Inputs
 
-| 参数 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ------ | ---- |
-| `arch` | ✅ | `x86-64` | 目标设备架构：`x86-64` / `x86-generic` / `x86-geode` / `x86-legacy` / `rockchip-armv8` |
-| `version` | ❌ | `25` | `25`（apk）或 `24`（opkg），自动检测官方最新稳定版；也支持精确版本如 `24.10.8` |
-| `profile` | ❌ | `generic` | 设备 PROFILE（如 `friendlyarm_nanopi-r4s`） |
-| `rootfs_partsize` | ❌ | `1024` | 软件包分区大小（MB）。默认 1024 让镜像保持小巧，需要更多空间再调大 |
-| `lan_ip` | ❌ | `192.168.1.1` | 默认管理 IP（写入 uci-defaults） |
-| `web_server` | ❌ | `uhttpd` | Web 服务器：`uhttpd`（默认，装 luci）或 `nginx`（装 luci-nginx + 首启 nginx 配置） |
-| `theme` | ❌ | `argon` | LuCI 主题预设：`argon`（默认）/ `vantage` / `aurora` / `design` / `shadcn` / `fluent`，不设置或无效值默认 argon |
-| `root_password` | ❌ | *(空)* | 固件 root 密码；只嵌入 SHA-512 哈希，留空保持默认空密码 |
-| `packages` | ❌ | *(空)* | 额外插件，**空格分隔** |
+| Input | Required | Default | Description |
+| --- | --- | --- | --- |
+| `arch` | ✅ | `x86-64` | Target architecture: `x86-64` / `x86-generic` / `x86-geode` / `x86-legacy` / `rockchip-armv8` |
+| `version` | ❌ | `25` | `25` (apk) or `24` (opkg); latest stable auto-detected. An exact version such as `24.10.8` also works |
+| `profile` | ❌ | `generic` | Device PROFILE (e.g. `friendlyarm_nanopi-r4s`) |
+| `rootfs_partsize` | ❌ | `1024` | Root filesystem partition size in MB. The default keeps images small; raise it when you need more package space |
+| `lan_ip` | ❌ | `192.168.1.1` | Default management IP, written via uci-defaults on first boot |
+| `web_server` | ❌ | `uhttpd` | `uhttpd` (default, installs `luci`) or `nginx` (installs `luci-nginx` + first-boot nginx config) |
+| `theme` | ❌ | `argon` | LuCI theme preset: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`; unset or invalid values fall back to argon |
+| `root_password` | ❌ | *(empty)* | Firmware root password; only a SHA-512 hash is embedded. Empty keeps the default empty password |
+| `pppoe_account` | ❌ | *(empty)* | Broadband account; PPPoE is enabled only when both account and password are set, otherwise WAN stays DHCP |
+| `pppoe_password` | ❌ | *(empty)* | Broadband password; pass it from repository secrets |
+| `packages` | ❌ | *(empty)* | Extra packages, **space separated** |
 
-## Secrets（密钥）
+## 📤 Outputs
 
-| Secret | 必填 | 说明 |
-| ------ | ---- | ---- |
-| `PPPOE_ACCOUNT` | ❌ | 宽带账号；**与 `PPPOE_PASSWORD` 同时设置才启用 PPPoE 拨号**，否则 WAN 保持 DHCP |
-| `PPPOE_PASSWORD` | ❌ | 宽带密码 |
+| Output | Description |
+| --- | --- |
+| `firmware_dir` | Firmware output directory (`<workspace>/.imagebuilder/.../bin/targets`) |
+| `firmware_files` | **Multi-line** list of flashable images (`*combined*.img.gz`, falling back to `*img.gz`) |
+| `main_image_path` | Absolute path of the primary image |
+| `main_image_sha256` | SHA256 of the primary image, for pre-flash verification |
+| `manifest_path` | Path of the `.manifest` file listing every package in the firmware |
 
-## 输出
+## 🌐 Web server (`web_server`)
 
-| 输出 | 说明 |
-| ---- | ---- |
-| `firmware_dir` | 固件输出目录（`<workspace>/.imagebuilder/.../bin/targets`） |
-| `firmware_files` | **多行**可刷机镜像列表（`*combined*.img.gz`，没有则退化为 `*img.gz`） |
-| `main_image_path` | 主镜像绝对路径 |
-| `main_image_sha256` | 主镜像 sha256（刷机前校验用） |
-| `manifest_path` | `.manifest` 路径（核对固件里装了哪些包） |
+| Value | Packages | First-boot config |
+| --- | --- | --- |
+| `uhttpd` (default) | `luci` | none (system default) |
+| `nginx` | `luci-nginx` | nginx uci config written automatically: listens on 80 / `[::]:80`, includes `conf.d/*.locations`, access log off, then `service nginx restart` |
 
-## Web 服务器选择（web_server）
+> 💡 **Automatic switch**: if `packages` contains QuickFile (`luci-app-quickfile` /
+> `quickfile` / `luci-i18n-quickfile-zh-cn`), the build switches to nginx on its own,
+> because QuickFile depends on it — no need to set `web_server` yourself.
 
-| 值 | 安装包 | 首启配置 |
-| -- | ------ | ------- |
-| `uhttpd`（默认） | `luci` | 无（系统默认 uhttpd） |
-| `nginx` | `luci-nginx` | 自动写入 nginx uci 配置：监听 80 / `[::]:80`，`conf.d/*.locations` 包含，关闭 access_log，`service nginx restart` |
+## 🎨 LuCI themes (`theme`)
 
-> 💡 **自动切换**：`packages` 中包含 `quickfile`（如 `luci-app-quickfile` / `quickfile` /
-> `luci-i18n-quickfile-zh-cn`）时，QuickFile 依赖 nginx，即使 `web_server` 选了 `uhttpd`
-> 也会**自动切换为 nginx**，无需手动指定。
+Case-insensitive, default `argon`; unset or invalid values fall back to argon.
 
-选 `nginx` 时，`99-custom.sh` 首启自动执行：
-
-```sh
-uci set nginx.global.uci_enable='true'
-uci del nginx._lan
-uci del nginx._redirect2ssl
-uci add nginx server
-uci rename nginx.@server[0]='_lan'
-uci set nginx._lan.server_name='_lan'
-uci add_list nginx._lan.listen='80 default_server'
-uci add_list nginx._lan.listen='[::]:80 default_server'
-uci add_list nginx._lan.include='conf.d/*.locations'
-uci set nginx._lan.access_log='off; # logd openwrt'
-uci commit nginx
-service nginx restart
-```
-
-## LuCI 主题选择（theme）
-
-仅支持以下预设（大小写不敏感，默认 `argon`，不设置或无效值回退 argon）：
-
-| 预设值 | 安装包 |
-| ------ | ------ |
-| `argon`（默认） | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
+| Preset | Packages installed |
+| --- | --- |
+| `argon` (default) | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
 | `vantage` | `luci-theme-vantage luci-app-vantage` |
 | `aurora` | `luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn` |
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
 
-用法：`theme: argon` / `theme: vantage` / `theme: aurora` / `theme: design` / `theme: shadcn` / `theme: fluent`
+## 🔧 First-boot configuration
 
-## 首次启动自动配置（files/etc/uci-defaults/99-custom.sh）
+Generated from the in-repo template `files/etc/uci-defaults/99-custom.sh` with
+placeholder substitution, executed once on first boot:
 
-构建时使用仓库内静态模板 + 占位符替换生成，设备**首次开机**自动执行：
+- Default management IP (`network.lan.ipaddr`)
+- Root password hash (optional)
+- PPPoE dial-up (optional)
+- nginx configuration (when `web_server: nginx`)
+- ttyd / dropbear reachable from every interface
+- ZeroWrt system identity (`openwrt_release` / `os-release`), hostname `ZeroWrt`
+- Official feed mirror switch, probed first — if the mirror is down the official
+  feed is kept, so `opkg/apk update` never breaks permanently
+- helloworld + package feed URLs, written idempotently
 
-- 默认管理 IP（`uci set network.lan.ipaddr`）
-- root 密码（可选，写入构建期生成的 SHA-512 哈希）
-- PPPoE 拨号（可选）
-- nginx 配置（可选，web_server=nginx 时）
-- 所有网口可访问网页终端 / SSH（`ttyd` / `dropbear`）
-- ZeroWrt 系统标识（openwrt_release / os-release）
-- 主机名 `ZeroWrt`
-- 官方源换腾讯镜像（**先探活**，镜像不可用时保持官方源，避免 `opkg/apk update` 永久失败）
-- 写入 helloworld + package 两源插件源（**幂等**，重复执行不会重复追加）
+## 📦 Third-party packages
 
-## 第三方插件（helloworld + package 两源）
-
-插件来自两个签名软件源，两仓结构统一，`opkg` 分支按版本 + 架构组织：
+Packages come from two signed feeds with a unified layout; each repository's
+`opkg` branch is organized by version and architecture:
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
 
 ```
-opkg 分支
+opkg branch
 ├── openwrt-24.10/<arch>/   # .ipk + Packages/Packages.gz/Packages.sig
 └── openwrt-25.12/<arch>/   # .apk + packages.adb/index.json
     # arch = x86_64 / aarch64_generic / aarch64_cortex-a53
 ```
 
-构建时 sparse 克隆两仓 `opkg` 分支中与目标版本/架构匹配的目录，`.ipk` / `.apk`
-平铺导入 ImageBuilder `packages/`；两源重叠包（`v2ray-geoip` / `v2ray-geosite`）
-按包名去重，helloworld 优先。
+At build time the matching `openwrt-<version>/<arch>` directories are sparse-cloned
+from both `opkg` branches and the `.ipk` / `.apk` files are imported flat into the
+ImageBuilder `packages/` directory; overlapping packages (`v2ray-geoip` /
+`v2ray-geosite`) are deduplicated by name, helloworld first.
 
-| 架构（arch 参数） | 导入目录 |
-| ---------------- | ---------- |
-| `x86-64` 等 x86 系 | `openwrt-<版本>/x86_64/` |
-| `rockchip-armv8` | `openwrt-<版本>/aarch64_generic/` |
+| `arch` input | Imported directory |
+| --- | --- |
+| x86 family (`x86-64`, …) | `openwrt-<version>/x86_64/` |
+| `rockchip-armv8` | `openwrt-<version>/aarch64_generic/` |
 
-固件里同时预置两源共用的**签名公钥**（24.x → `/etc/opkg/keys`，25.x → `/etc/apk/keys`），
-首启写入两个源地址，开箱即可直接 `opkg install` / `apk add` 源里的插件。
+The firmware also ships the feeds' shared **signing public key**
+(24.x → `/etc/opkg/keys`, 25.x → `/etc/apk/keys`) and both feed URLs, so
+`opkg install` / `apk add` works out of the box.
 
-> 注：两源当前不产出 `autocore-x86` / `autocore-arm`，导入包里存在时才自动加入默认包列表，
-> 不存在则跳过（避免 25.x apk 缺包硬失败）。
+> Note: neither feed currently produces `autocore-x86` / `autocore-arm`; they are
+> added to the default package list only when present in the imported packages,
+> otherwise skipped (a missing package is a hard failure under apk on 25.x).
 
-## 工作原理
+## 🛠 How it works
 
-1. 根据 `version` 从 `downloads.openwrt.org/.versions.json` 取该系列最新稳定版
-   （失败回退抓目录列表）
-2. 下载对应架构的 `openwrt-imagebuilder-<版本>-<架构>.Linux-x86_64.tar.zst`，
-   对官方 `sha256sums` 校验（带缓存与重试）
-3. 解压 ImageBuilder
-4. 写入 `files/`：`/etc/banner`、`/etc/openwrt_build.json`、按包格式生成 `99-custom.sh`、
-   预置签名公钥
-5. sparse 克隆 helloworld + package 两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录
-6. 把两源 `.ipk` / `.apk` 包平铺导入 `packages/`，重叠包按包名去重
-7. 25.x 手动生成 `packages.adb` 索引并关闭构建期签名校验（官方 issue #23154），失败即中断
-8. 组装软件包列表：共有包 + 版本专属包（apk / opkg 各一套）+ Web 服务器 + 主题 + 用户包，去重后使用
-9. `make image PROFILE=... PACKAGES=... FILES=... ROOTFS_PARTSIZE=...`，
-   失败时把 `Unknown package` / `unable to select` 提炼成一行错误
-10. 输出 `firmware_dir` / `firmware_files` / `main_image_sha256` / `manifest_path`
+1. Resolve `version` to the latest stable release via `downloads.openwrt.org/.versions.json`
+   (falls back to scraping the directory listing)
+2. Download `openwrt-imagebuilder-<version>-<arch>.Linux-x86_64.tar.zst` and verify it
+   against the official `sha256sums` (cached, one retry)
+3. Extract the ImageBuilder
+4. Write `files/`: `/etc/banner`, `/etc/openwrt_build.json`, the generated
+   `99-custom.sh`, and the feed signing public key
+5. Sparse-clone the `openwrt-<version>/<arch>` directories from both feeds' `opkg` branches
+6. Import the `.ipk` / `.apk` packages flat into `packages/`, deduplicated by name
+7. On 25.x, generate the `packages.adb` index manually and disable build-time signature
+   checks (upstream issue #23154); failure aborts the build
+8. Assemble the package list: common packages + version-specific set (apk / opkg) +
+   web server + theme + your packages, deduplicated
+9. `make image PROFILE=... PACKAGES=... FILES=... ROOTFS_PARTSIZE=...`; on failure the
+   `Unknown package` / `unable to select` lines are distilled into one error
+10. Emit `firmware_dir` / `firmware_files` / `main_image_sha256` / `manifest_path`
 
-## 自测（CI）
+## ✅ Self-test (CI)
 
-仓库自带 `.github/workflows/selftest.yml`：每次 push / PR 都用 **24.x（opkg）与 25.x（apk）
-两条真实链路各构建一次**，并断言：
+`.github/workflows/selftest.yml` builds **both real paths — 24.x (opkg) and
+25.x (apk)** — on every push and pull request, and asserts:
 
-- 产物存在、`firmware_files` 里的文件真实可读、`main_image_sha256` 为 64 位
-- manifest 里有 `luci-theme-argon` / `luci-app-argon-config` / `dnsmasq-full` /
-  `luci-app-ttyd` / `luci-app-quickfile` / `luci-nginx`，且 `dnsmasq` 已被替换
-- rootfs 里有 `/etc/banner`、`/etc/openwrt_build.json`、`/etc/uci-defaults/99-custom.sh`，
-  且首启脚本没有残留 `__PLACEHOLDER__`
-- 版本专属包正确：24.x 装了 `libustream-openssl` 且没有 `apk`；25.x 装了 `apk-openssl`
+- Artifacts exist, every file in `firmware_files` is readable, `main_image_sha256` is 64 hex chars
+- The manifest contains `luci-theme-argon` / `luci-app-argon-config` / `dnsmasq-full` /
+  `luci-app-ttyd` / `luci-app-quickfile` / `luci-nginx`, and `dnsmasq` was replaced
+- The rootfs contains `/etc/banner`, `/etc/openwrt_build.json` and
+  `/etc/uci-defaults/99-custom.sh` with no leftover `__PLACEHOLDER__`
+- Version-specific packages are right: 24.x has `libustream-openssl` and no `apk`;
+  25.x has `apk-openssl`
 
-## 版本说明
+## ❓ FAQ
 
-- 通过 Git tag 管理版本（当前 `v8.0`），引用时用 `@v8.0`
-- `v8.0` 起：`version` 默认 `25`、`rootfs_partsize` 默认 `1024`、包列表按 24/25 分支拆分
-  （修掉 24.x 因 `apk-openssl` 必挂的问题）、root 密码只存哈希、新增 4 个输出
-- 版本号在构建输出中自动显示（取自 `GITHUB_ACTION_REF`）
+**24 or 25 — which series should I pick?**
+`25` is the default and uses apk; `24` uses opkg. Both resolve to the latest stable
+release of their series automatically, and both are covered by the self-test.
 
-## License
+**The build failed with "unable to select packages" — why?**
+A package name in the final list does not exist for that version/architecture. The
+error summary at the end of the log lists the suspicious names; check them against
+the two feeds and the official repository for your series.
 
-MIT
+**Can I keep the ImageBuilder download between runs?**
+Yes — cache `~/.cache/imagebuilder` with `actions/cache`; a cache hit skips the
+~40 MB download.
+
+## 🙏 Acknowledgements
+
+- [OpenWrt](https://openwrt.org/) — the official ImageBuilder and releases
+- [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) and
+  [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) — the signed package feeds
+
+## 📄 License
+
+[MIT](LICENSE)

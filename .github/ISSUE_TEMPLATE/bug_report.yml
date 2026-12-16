@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a build failure or incorrect firmware behavior
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do **not** paste secrets
+        (root password, PPPoE credentials, tokens) into this form.
+  - type: input
+    id: action-version
+    attributes:
+      label: Action version
+      description: The tag or commit you referenced, e.g. v8.0
+      placeholder: v8.0
+    validations:
+      required: true
+  - type: dropdown
+    id: series
+    attributes:
+      label: OpenWrt series
+      options:
+        - "25 (apk)"
+        - "24 (opkg)"
+        - Exact version (specify below)
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Workflow inputs
+      description: arch / version / profile / web_server / theme / packages (redact secrets)
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log
+      description: The error summary at the end of the build log, plus a link to the workflow run if public
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
