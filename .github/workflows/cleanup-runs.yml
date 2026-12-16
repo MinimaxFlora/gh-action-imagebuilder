@@ -1,0 +1,90 @@
+name: Cleanup old workflow runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      retain_days:
+        description: 删除多少天以前的已完成运行记录
+        required: true
+        default: '30'
+        type: string
+      keep_minimum_runs:
+        description: 每个工作流至少保留的最近运行记录数
+        required: true
+        default: '10'
+        type: string
+  schedule:
+    # 每周日 11:00（Asia/Shanghai）清理一次
+    - cron: '0 3 * * 0'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: cleanup-runs
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete old workflow runs
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RETAIN_DAYS: ${{ inputs.retain_days || '30' }}
+      KEEP_MINIMUM_RUNS: ${{ inputs.keep_minimum_runs || '10' }}
+    steps:
+      - name: Delete old completed runs
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$RETAIN_DAYS" =~ ^[0-9]+$ && "$KEEP_MINIMUM_RUNS" =~ ^[0-9]+$ ]]; then
+            echo "::error::retain_days 和 keep_minimum_runs 必须是自然数"
+            exit 1
+          fi
+
+          cutoff=$(date -u -d "-${RETAIN_DAYS} days" +%s)
+          echo "保留最近 ${RETAIN_DAYS} 天，且每个工作流至少保留 ${KEEP_MINIMUM_RUNS} 条"
+
+          # 只处理已完成的记录，运行中/排队中的不会被删；API 默认按创建时间倒序
+          gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100&status=completed" \
+            --jq '.workflow_runs[] | [.id, .workflow_id, .created_at, .name, .conclusion] | @tsv' \
+            > runs.tsv
+
+          declare -A kept=()
+          deleted=0
+          skipped=0
+          while IFS=$'\t' read -r id workflow_id created_at name conclusion; do
+            [[ -n "$id" ]] || continue
+            count=${kept[$workflow_id]:-0}
+            kept[$workflow_id]=$((count + 1))
+
+            if (( count < KEEP_MINIMUM_RUNS )); then
+              skipped=$((skipped + 1))
+              continue
+            fi
+            if [[ "$id" == "$GITHUB_RUN_ID" ]]; then
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            created_epoch=$(date -u -d "$created_at" +%s)
+            if (( created_epoch >= cutoff )); then
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            echo "删除 #${id} ${name} (${conclusion}, ${created_at})"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${id}" >/dev/null
+            deleted=$((deleted + 1))
+          done < runs.tsv
+
+          echo "完成：删除 ${deleted} 条，保留/跳过 ${skipped} 条"
+          {
+            echo "### Cleanup old workflow runs"
+            echo ""
+            echo "- 删除：${deleted} 条"
+            echo "- 保留/跳过：${skipped} 条"
+            echo "- 策略：${RETAIN_DAYS} 天以前，且每个工作流至少保留最近 ${KEEP_MINIMUM_RUNS} 条"
+          } >> "$GITHUB_STEP_SUMMARY"
