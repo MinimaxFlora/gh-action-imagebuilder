@@ -236,6 +236,15 @@ if old in content:
     print('已修补 ImageBuilder GetABISuffix 解析')
 else:
     print('::warning::未找到 GetABISuffix 旧解析，跳过修补（上游可能已修复）')
+
+content = open(path, encoding='utf-8').read()
+# FormatPackages 不重置 pkg_ver，带 =version 的包会把版本约束漏给后面所有包，
+# 锁定两源包版本（如 luci-app-adguardhome=1.1.2-r1）时必须先修掉
+old = "$(eval pkg_name:=$(firstword $(subst =, ,$(pkg))))"
+if old in content and "pkg_ver:=)" not in content:
+    content = content.replace(old, old + "\n  $(eval pkg_ver:=)", 1)
+    open(path, 'w', encoding='utf-8').write(content)
+    print('已修补 ImageBuilder FormatPackages 版本约束泄漏')
 PYEOF
 fi
 
