@@ -30,6 +30,22 @@ private keys live only in the feed repositories' GitHub Secrets
 both feeds, this repo's `key/`, and re-publishing both feeds — devices with the
 old public key will fail verification against newly signed indexes.
 
+## Preferring feed packages over official ones
+
+Imported feed packages land in the ImageBuilder `packages/` directory, which
+the official ImageBuilder adds as a local repository next to the official
+feeds (`repositories` / `repositories.conf`). Both apk and opkg pick the
+**highest version** across all repositories, so an official package with a
+higher version wins over the feed copy — e.g. on 25.12 the official
+`luci-app-adguardhome` 26.x beats the package feed's 1.1.2 and drags in the
+official `adguardhome` binary.
+
+To force the feed copy, `entrypoint.sh` pins the packages listed in
+`PREFER_FEED_PACKAGES` to the exact imported version (`name=version`) in the
+`PACKAGES` list — the same mechanism the ImageBuilder Makefile itself uses
+for `base-files`/`libc`/`kernel`. Add a package name there whenever a feed
+package must shadow an official one.
+
 ## Firmware-side configuration (first boot)
 
 `99-custom.sh` writes both feeds on first boot:

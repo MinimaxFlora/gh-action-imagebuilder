@@ -378,7 +378,20 @@ pkg_name_of() {
   fi
 }
 
+pkg_version_of() {
+  local base="${1##*/}" name
+  name="$(pkg_name_of "${1}")"
+  if [[ "${base}" == *.ipk ]]; then
+    base="${base#*_}"
+    echo "${base%%_*}"
+  else
+    base="${base%.apk}"
+    echo "${base#"${name}"-}"
+  fi
+}
+
 declare -A IMPORTED_PKGS=()
+declare -A IMPORTED_VERSIONS=()
 IMPORTED_COUNT=0
 for feed in "${FEED_REPOS[@]}"; do
   IFS='|' read -r feed_name feed_url _feed_host <<<"${feed}"
@@ -399,6 +412,7 @@ for feed in "${FEED_REPOS[@]}"; do
     [[ -n "${IMPORTED_PKGS[${name}]:-}" ]] && continue
     cp -f "${f}" "${PKG_DIR_PATH}/"
     IMPORTED_PKGS["${name}"]=1
+    IMPORTED_VERSIONS["${name}"]="$(pkg_version_of "${f}")"
     count=$((count + 1))
   done
   shopt -u nullglob
@@ -482,6 +496,21 @@ PACKAGES="${DEFAULT_PACKAGES[*]}"
 
 # 保序去重，避免重复依赖告警
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
+
+# apk/opkg 都按最高版本选包，官方同名包版本更高时会抢走两源的包
+# （如 25.12 官方 luci-app-adguardhome 26.x > package 源 1.1.2），
+# 必须把这些包锁定到两源导入的版本，ImageBuilder 官方也用 name=version 锁定
+PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn)
+for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
+  if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
+    PACKAGES=" ${PACKAGES} "
+    if [[ "${PACKAGES}" == *" ${prefer} "* ]]; then
+      PACKAGES="${PACKAGES// ${prefer} / ${prefer}=${IMPORTED_VERSIONS[${prefer}]} }"
+      log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先两源版本）"
+    fi
+    PACKAGES="$(echo "${PACKAGES}" | xargs)"
+  fi
+done
 log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
 echo "${PACKAGES}" | fold -s -w 96 | sed 's/^/    /' 
 

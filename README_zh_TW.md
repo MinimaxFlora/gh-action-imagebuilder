@@ -146,8 +146,9 @@ jobs:
 - nginx 設定（當 `web_server: nginx` 時）
 - ttyd / dropbear 可從所有介面存取
 - ZeroWrt 系統識別資訊（`openwrt_release` / `os-release`），主機名稱 `ZeroWrt`
-- 官方套件來源鏡像切換，先行探測 — 若鏡像無法使用則保留官方
-  來源，因此 `opkg/apk update` 不會永久失效
+- LuCI 診斷目標 `www.qq.com`、時區 `Asia/Shanghai` 與中國 NTP 伺服器、
+  主控台/cron 日誌等級、防火牆 flow offloading
+- 官方套件來源切換為騰訊鏡像（`mirrors.cloud.tencent.com/openwrt`）
 - 以冪等方式寫入 helloworld + package 套件來源 URL
 
 ## 📦 第三方套件

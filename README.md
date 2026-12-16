@@ -147,8 +147,9 @@ placeholder substitution, executed once on first boot:
 - nginx configuration (when `web_server: nginx`)
 - ttyd / dropbear reachable from every interface
 - ZeroWrt system identity (`openwrt_release` / `os-release`), hostname `ZeroWrt`
-- Official feed mirror switch, probed first — if the mirror is down the official
-  feed is kept, so `opkg/apk update` never breaks permanently
+- LuCI diagnostics target `www.qq.com`, timezone `Asia/Shanghai` with CN NTP
+  servers, console/cron log levels, firewall flow offloading
+- Official feed switched to the Tencent mirror (`mirrors.cloud.tencent.com/openwrt`)
 - helloworld + package feed URLs, written idempotently
 
 ## 📦 Third-party packages

@@ -147,8 +147,9 @@ jobs:
 - nginx の設定（`web_server: nginx` の場合）
 - ttyd / dropbear にすべてのインターフェースからアクセス可能
 - ZeroWrt のシステム識別情報（`openwrt_release` / `os-release`）、ホスト名 `ZeroWrt`
-- 公式フィードミラーの切り替え。事前に疎通確認を行い、ミラーが停止している場合は
-  公式フィードを維持するため、`opkg/apk update` が恒久的に壊れることはありません
+- LuCI 診断先 `www.qq.com`、タイムゾーン `Asia/Shanghai` と中国 NTP サーバー、
+  コンソール/cron ログレベル、ファイアウォールのフローオフロード
+- 公式フィードを Tencent ミラー（`mirrors.cloud.tencent.com/openwrt`）に切り替え
 - helloworld + package フィードの URL を冪等に書き込み
 
 ## 📦 サードパーティパッケージ

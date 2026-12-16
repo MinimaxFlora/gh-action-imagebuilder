@@ -27,14 +27,36 @@ if [ -f /usr/lib/os-release ]; then
 fi
 
 uci set system.@system[0].hostname='ZeroWrt'
+uci set system.@system[0].timezone='CST-8'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci set system.@system[0].conloglevel='1'
+uci set system.@system[0].cronloglevel='9'
+
+uci -q delete system.ntp.server
+uci add_list system.ntp.server='ntp.tencent.com'
+uci add_list system.ntp.server='ntp1.aliyun.com'
+uci add_list system.ntp.server='ntp.ntsc.ac.cn'
+uci add_list system.ntp.server='cn.ntp.org.cn'
+
 uci commit system
 
-# 镜像先探活，不可用就保持官方源，避免 update 永久失败
-if wget -q --spider -T 8 https://mirrors.cloud.tencent.com/openwrt/ 2>/dev/null; then
-  for f in /etc/apk/repositories.d/distfeeds.list /etc/opkg/distfeeds.conf; do
-    [ -f "$f" ] && sed -i 's,downloads.openwrt.org,mirrors.cloud.tencent.com/openwrt,g' "$f"
-  done
+if [ "$(uci -q get luci.diag.ping)" = "openwrt.org" ]; then
+    uci set luci.diag.dns='www.qq.com'
+    uci set luci.diag.ping='www.qq.com'
+    uci set luci.diag.route='www.qq.com'
+    uci commit luci
 fi
+
+uci set firewall.@defaults[0].flow_offloading='1'
+uci set firewall.@defaults[0].flow_offloading_hw='0'
+uci commit firewall
+
+# package mirror
+mirror="mirrors.cloud.tencent.com/openwrt"
+
+for feeds in /etc/opkg/distfeeds.conf /etc/apk/repositories.d/distfeeds.list; do
+    [ -f "$feeds" ] && sed -i "s,downloads.openwrt.org,$mirror,g" "$feeds"
+done
 
 # 首启网络可能未就绪，只写源配置不执行 update
 if command -v apk >/dev/null 2>&1; then

@@ -146,8 +146,9 @@ jobs:
 - nginx 설정(`web_server: nginx`인 경우)
 - ttyd / dropbear에 모든 인터페이스에서 접근 가능
 - ZeroWrt 시스템 식별 정보(`openwrt_release` / `os-release`), 호스트 이름 `ZeroWrt`
-- 공식 피드 미러 전환, 먼저 상태를 확인합니다 — 미러가 다운되어 있으면 공식
-  피드를 유지하므로 `opkg/apk update`가 영구히 깨지지 않습니다
+- LuCI 진단 대상 `www.qq.com`, 시간대 `Asia/Shanghai`와 중국 NTP 서버,
+  콘솔/cron 로그 레벨, 방화벽 플로우 오프로딩
+- 공식 피드를 Tencent 미러(`mirrors.cloud.tencent.com/openwrt`)로 전환
 - helloworld + package 피드 URL을 멱등하게 기록
 
 ## 📦 서드파티 패키지

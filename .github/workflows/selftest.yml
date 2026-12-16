@@ -45,7 +45,7 @@ jobs:
           rootfs_partsize: 512
           theme: argon
           # 覆盖 quickfile -> nginx 自动切换，以及第三方包导入
-          packages: luci-app-quickfile
+          packages: luci-app-quickfile luci-app-adguardhome luci-i18n-adguardhome-zh-cn
           root_password: 'self-test-only'
 
       - name: Assert firmware output
@@ -76,7 +76,7 @@ jobs:
           m="${{ steps.build.outputs.manifest_path }}"
           [[ -f "$m" ]] || { echo "::error::manifest 不存在"; exit 1; }
 
-          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx"
+          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx luci-app-adguardhome luci-i18n-adguardhome-zh-cn"
           for p in $need; do
             grep -q "^${p} " "$m" || { echo "::error::manifest 缺包 $p"; exit 1; }
           done
@@ -84,6 +84,10 @@ jobs:
           # dnsmasq 必须被 -dnsmasq 换掉（dnsmasq-full 占位）
           if grep -qE '^dnsmasq ' "$m"; then
             echo "::error::dnsmasq 与 dnsmasq-full 并存"; exit 1
+          fi
+          # 必须用 package 源的 adguardhome：官方版会带 adguardhome 二进制依赖
+          if grep -qE '^adguardhome ' "$m"; then
+            echo "::error::装了官方 adguardhome，应锁定 package 源版本"; grep -i adguard "$m"; exit 1
           fi
           echo "包列表断言通过（$(wc -l < "$m") 行 manifest）"
 
@@ -104,6 +108,11 @@ jobs:
           # 版本/架构写进了 build.json
           tar -xzOf "$r" ./etc/openwrt_build.json | tee build.json
           grep -q "\"arch\": \"x86-64\"" build.json || { echo "::error::build.json arch 不对"; exit 1; }
+          # 首启默认：诊断目标、时区/NTP、日志级别、腾讯镜像、flow offloading
+          custom=$(tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh)
+          for want in "www.qq.com" "Asia/Shanghai" "ntp.tencent.com" "conloglevel='1'" "cronloglevel='9'" "mirrors.cloud.tencent.com/openwrt" "flow_offloading='1'"; do
+            grep -qF "$want" <<<"$custom" || { echo "::error::99-custom.sh 缺 $want"; exit 1; }
+          done
           echo "FILES 注入断言通过"
 
       - name: Assert version-specific package format

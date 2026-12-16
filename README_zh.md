@@ -184,7 +184,8 @@ service nginx restart
 - 所有网口可访问网页终端 / SSH（`ttyd` / `dropbear`）
 - ZeroWrt 系统标识（openwrt_release / os-release）
 - 主机名 `ZeroWrt`
-- 官方源换腾讯镜像（**先探活**，镜像不可用时保持官方源，避免 `opkg/apk update` 永久失败）
+- LuCI 诊断目标 `www.qq.com`、时区 `Asia/Shanghai` 与国内 NTP、控制台/cron 日志级别、防火墙 flow offloading
+- 官方源换腾讯镜像（`mirrors.cloud.tencent.com/openwrt`）
 - 写入 helloworld + package 两源插件源（**幂等**，重复执行不会重复追加）
 
 ## 📦 第三方插件（helloworld + package 两源）
