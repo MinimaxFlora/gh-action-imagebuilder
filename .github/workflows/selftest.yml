@@ -1,7 +1,7 @@
 name: Self-test
 
-# 每次改动都真跑一遍镜像构建（24.x opkg + 25.x apk 两条路径），
-# 断言产物、包列表、FILES 注入都到位，避免再出现"发版即坏"。
+# Every change runs real image builds (24.x opkg + 25.x apk) and asserts
+# artifacts, package list and FILES injection, so a release cannot ship broken.
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # ImageBuilder tarball 缓存：key 固定到系列，命中后省掉 40MB 下载
+      # ImageBuilder tarball cache keyed by series; a hit skips the 40MB download
       - name: Cache ImageBuilder
         uses: actions/cache@v6
         with:
@@ -44,7 +44,7 @@ jobs:
           profile: generic
           rootfs_partsize: 512
           theme: argon
-          # 覆盖 quickfile -> nginx 自动切换，以及第三方包导入
+          # Covers the quickfile -> nginx auto-switch and third-party package import
           packages: luci-app-quickfile luci-app-adguardhome luci-i18n-adguardhome-zh-cn
           root_password: 'self-test-only'
 
@@ -81,11 +81,11 @@ jobs:
             grep -q "^${p} " "$m" || { echo "::error::manifest 缺包 $p"; exit 1; }
           done
 
-          # dnsmasq 必须被 -dnsmasq 换掉（dnsmasq-full 占位）
+          # dnsmasq must be replaced via -dnsmasq (dnsmasq-full takes its place)
           if grep -qE '^dnsmasq ' "$m"; then
             echo "::error::dnsmasq 与 dnsmasq-full 并存"; exit 1
           fi
-          # 必须用 package 源的 adguardhome：官方版会带 adguardhome 二进制依赖
+          # Must use the package feed adguardhome: the official one pulls the adguardhome binary
           if grep -qE '^adguardhome ' "$m"; then
             echo "::error::装了官方 adguardhome，应锁定 package 源版本"; grep -i adguard "$m"; exit 1
           fi
@@ -101,14 +101,14 @@ jobs:
           for want in ./etc/banner ./etc/openwrt_build.json ./etc/uci-defaults/99-custom.sh; do
             grep -qx "$want" <<<"$list" || { echo "::error::rootfs 缺 $want"; exit 1; }
           done
-          # 首启脚本不能残留未替换的占位符
+          # No unsubstituted placeholders may remain in the first-boot script
           if tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh | grep -q '__[A-Z_]*__'; then
             echo "::error::99-custom.sh 仍有未替换的占位符"; exit 1
           fi
-          # 版本/架构写进了 build.json
+          # Version/arch are recorded in build.json
           tar -xzOf "$r" ./etc/openwrt_build.json | tee build.json
           grep -q "\"arch\": \"x86-64\"" build.json || { echo "::error::build.json arch 不对"; exit 1; }
-          # 首启默认：诊断目标、时区/NTP、日志级别、腾讯镜像、flow offloading
+          # First-boot defaults: diagnostics target, timezone/NTP, log levels, Tencent mirror, flow offloading
           custom=$(tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh)
           for want in "www.qq.com" "Asia/Shanghai" "ntp.tencent.com" "conloglevel='1'" "cronloglevel='9'" "mirrors.cloud.tencent.com/openwrt" "flow_offloading='1'" "admin/system/ttyd" '"order": 50'; do
             grep -qF "$want" <<<"$custom" || { echo "::error::99-custom.sh 缺 $want"; exit 1; }

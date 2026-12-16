@@ -14,7 +14,7 @@ on:
         default: '10'
         type: string
   schedule:
-    # 每周日 11:00（Asia/Shanghai）清理一次
+    # Weekly cleanup, Sunday 11:00 Asia/Shanghai
     - cron: '0 3 * * 0'
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
           cutoff=$(date -u -d "-${RETAIN_DAYS} days" +%s)
           echo "保留最近 ${RETAIN_DAYS} 天，且每个工作流至少保留 ${KEEP_MINIMUM_RUNS} 条"
 
-          # 只处理已完成的记录，运行中/排队中的不会被删；API 默认按创建时间倒序
+          # Only completed runs are deleted; in-progress/queued runs are kept (API is newest-first)
           gh api --paginate \
             "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100&status=completed" \
             --jq '.workflow_runs[] | [.id, .workflow_id, .created_at, .name, .conclusion] | @tsv' \

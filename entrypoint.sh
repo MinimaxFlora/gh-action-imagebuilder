@@ -50,7 +50,7 @@ ROOT_PASSWORD="${INPUT_ROOT_PASSWORD:-}"
 USER_PACKAGES="${INPUT_PACKAGES:-}"
 WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"
 THEME="${INPUT_THEME:-argon}"
-# 两源同一把签名公钥（key/ 预置），固件内写入两源域名
+# Both feeds share one signing key (pre-installed from key/); feed domains are written into the firmware
 FEED_REPOS=(
   "openwrt_helloworld|https://github.com/MinimaxFlora/openwrt_helloworld.git|https://opkg.tatalvpai.vip"
   "openwrt_package|https://github.com/MinimaxFlora/openwrt_package.git|https://package.tatalvpai.vip"
@@ -60,7 +60,7 @@ WORKSPACE="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
 ACTION_PATH="${GITHUB_ACTION_PATH:?GITHUB_ACTION_PATH is required}"
 : "${GITHUB_OUTPUT:=/dev/stdout}"
 
-# QuickFile 依赖 nginx，出现时强制切换
+# QuickFile depends on nginx, so its presence forces the switch
 if grep -qi "quickfile" <<<"${USER_PACKAGES}"; then
   if [[ "${WEB_SERVER}" != "nginx" ]]; then
     log_warn "检测到 packages 含 quickfile（依赖 nginx），web_server 由 ${WEB_SERVER} 自动切换为 nginx"
@@ -71,7 +71,7 @@ fi
 OPENWRT_DL="https://downloads.openwrt.org/releases"
 VERSIONS_JSON="https://downloads.openwrt.org/.versions.json"
 
-# arch|target/subtarget|feed 架构目录|平台族|IB 主机后缀
+# arch|target/subtarget|feed arch dir|platform family|ImageBuilder host suffix
 ARCH_ROWS=$(
   cat <<'EOF'
 x86-64|x86/64|x86_64|x86|Linux-x86_64
@@ -111,7 +111,7 @@ log_kv "Web/主题" "${WEB_SERVER} / ${THEME}"
 log_kv "PPPoE   " "$([[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]] && echo yes || echo no)"
 log_kv "root密码" "$([[ -n "${ROOT_PASSWORD}" ]] && echo '已设置（只写入哈希）' || echo '保持空密码')"
 
-# 系列号取最新稳定版：.versions.json 优先，失败回退目录列表
+# Series resolves to the latest stable release: .versions.json first, directory listing as fallback
 detect_latest_from_json() {
   local series="$1"
   curl -fsS --connect-timeout 15 --retry 3 --retry-delay 3 "${VERSIONS_JSON}" 2>/dev/null \
@@ -143,7 +143,7 @@ elif [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# 25.x 起 apk，24.x 仍是 opkg；两源按 openwrt-<major.minor>/<arch> 组织
+# apk from 25.x, opkg on 24.x; feeds are laid out as openwrt-<major.minor>/<arch>
 if [[ "${VERSION}" == 25* ]]; then
   PKG_FORMAT="apk"
 else
@@ -153,7 +153,7 @@ FEED_DIR="openwrt-${VERSION%.*}/${FEED_FOLDER}"
 log_step "第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
 
 log_section "下载 ImageBuilder"
-# 缓存命中省下载；官方 sha256 校验，缓存损坏自动重下一次
+# Cache hits skip the download; official sha256 is verified and a corrupt cache is re-downloaded once
 TARBALL="openwrt-imagebuilder-${VERSION}-${ARCH}.${IB_HOSTSUFFIX}.tar.zst"
 BASE_URL="${OPENWRT_DL}/${VERSION}/targets/${IB_SUBDIR}"
 URL="${BASE_URL}/${TARBALL}"
@@ -173,7 +173,7 @@ verify_tarball() {
   if [[ -n "${EXPECTED}" ]]; then
     [[ "$(sha256sum "${f}" | awk '{print $1}')" == "${EXPECTED}" ]]
   else
-    (( $(wc -c < "${f}") > 10485760 ))   # 没有校验和时至少挡掉半截文件
+    (( $(wc -c < "${f}") > 10485760 ))   # without a checksum, at least reject truncated files
   fi
 }
 
@@ -220,10 +220,10 @@ if [[ -z "${IB_ROOT}" ]]; then
 fi
 log_step "ImageBuilder 目录: ${IB_ROOT}"
 
-# 25.12 ImageBuilder 的 GetABISuffix 用 awk -F= 取 $2，tags 同时含
-# openwrt:abiversion=<v> 与 openwrt:section=<s> 时会拼出 "openwrt:section"
-# 这个不存在的包名（如 libustream-openssl），apk 直接报 unable to select。
-# 只提取 abiversion 的值，修掉该解析 bug（24.x 无此函数，替换不到也不报错）。
+# The 25.12 ImageBuilder GetABISuffix takes awk -F= field $2; when tags contain both
+# openwrt:abiversion=<v> and openwrt:section=<s> it builds the nonexistent package
+# name "openwrt:section" (e.g. for libustream-openssl) and apk fails to select packages.
+# Extract only the abiversion value (24.x has no such function; a no-op there is fine).
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
   python3 - "${IB_ROOT}/Makefile" <<'PYEOF'
 import sys
@@ -238,8 +238,8 @@ else:
     print('::warning::未找到 GetABISuffix 旧解析，跳过修补（上游可能已修复）')
 
 content = open(path, encoding='utf-8').read()
-# FormatPackages 不重置 pkg_ver，带 =version 的包会把版本约束漏给后面所有包，
-# 锁定两源包版本（如 luci-app-adguardhome=1.1.2-r1）时必须先修掉
+# FormatPackages never resets pkg_ver, so a =version constraint leaks to every later package;
+# pinning feed packages (e.g. luci-app-adguardhome=1.1.2-r1) requires fixing this first
 old = "$(eval pkg_name:=$(firstword $(subst =, ,$(pkg))))"
 if old in content and "pkg_ver:=)" not in content:
     content = content.replace(old, old + "\n  $(eval pkg_ver:=)", 1)
@@ -248,12 +248,12 @@ if old in content and "pkg_ver:=)" not in content:
 PYEOF
 fi
 
-# 第三方软件包目录必须 = ImageBuilder 的 PACKAGE_DIR（${IB_ROOT}/packages）；
-# 放到 IB_ROOT 的兄弟目录时 make image 读不到，apk/opkg 会报 unable to select。
+# Third-party packages must land in the ImageBuilder PACKAGE_DIR (${IB_ROOT}/packages);
+# a sibling directory is invisible to make image and apk/opkg cannot select them.
 PKG_DIR_PATH="${IB_ROOT}/packages"
 mkdir -p "${PKG_DIR_PATH}"
 
-# runner 用户接管目录权限（tar 内 owner 为 1000）
+# Take ownership for the runner user (tar entries are owned by uid 1000)
 if [[ "$(id -u)" != "0" ]]; then
   sudo chown -R "$(id -u):$(id -g)" "${IB_ROOT}" "${IB_DIR}/files" "${PKG_DIR_PATH}" 2>/dev/null || true
 fi
@@ -288,20 +288,20 @@ uci set network.wan.username='${PPPOE_ACCOUNT}'
 uci set network.wan.password='${PPPOE_PASSWORD}'"
 fi
 
-# 构建期算哈希，镜像内不留明文
-ROOT_PW_BLOCK="# root 密码：未设置，保持默认空密码"
+# Hash at build time so no plaintext password enters the image
+ROOT_PW_BLOCK="# root password: not set, keep the default empty password"
 if [[ -n "${ROOT_PASSWORD}" ]]; then
   if ! command -v openssl >/dev/null 2>&1; then
     echo "::error::设置 root_password 需要 openssl，当前 runner 缺少该命令"
     exit 1
   fi
   ROOT_HASH="$(openssl passwd -6 "${ROOT_PASSWORD}")"
-  ROOT_PW_BLOCK="# root 密码：构建期生成的 SHA-512 哈希，镜像内不含明文
+  ROOT_PW_BLOCK="# root password: SHA-512 hash generated at build time, no plaintext in the image
 sed -i 's|^root:[^:]*:|root:${ROOT_HASH}:|' /etc/shadow"
   unset ROOT_HASH
 fi
 
-NGINX_BLOCK="# nginx：未启用"
+NGINX_BLOCK="# nginx: not enabled"
 if [[ "${WEB_SERVER}" == "nginx" ]]; then
   NGINX_BLOCK="# nginx
 uci set nginx.global.uci_enable='true'
@@ -318,7 +318,7 @@ uci commit nginx
 service nginx restart"
 fi
 
-# Python 做占位符替换，避免多行 sed 转义问题
+# Placeholder substitution in Python avoids multi-line sed escaping issues
 UCI_SCRIPT="${IB_DIR}/files/etc/uci-defaults/99-custom.sh"
 python3 - "${ACTION_PATH}/files/etc/uci-defaults/99-custom.sh" "${UCI_SCRIPT}" \
   "${LAN_BLOCK}" "${PPPOE_BLOCK}" "${ROOT_PW_BLOCK}" "${NGINX_BLOCK}" \
@@ -346,7 +346,7 @@ chmod +x "${UCI_SCRIPT}"
 cp -f "${ACTION_PATH}/files/etc/banner" "${IB_DIR}/files/etc/banner"
 
 log_section "固件定制"
-# 签名公钥唯一来源是仓库 key/，按包格式各放一把
+# key/ is the single source of signing public keys, one per package format
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
   mkdir -p "${IB_DIR}/files/etc/apk/keys"
   cp -f "${ACTION_PATH}/key/key-build.pem" "${IB_DIR}/files/etc/apk/keys/key-build.pem"
@@ -364,7 +364,7 @@ log_ok "已写入构建信息 /etc/openwrt_build.json 与登录横幅 /etc/banne
 true
 
 log_section "第三方软件包（helloworld + package 两源）"
-# 两源 sparse 克隆 opkg 分支；重叠包按包名去重，先导入的 helloworld 优先
+# Sparse-clone both feeds' opkg branches; dedupe by package name, helloworld wins
 clone_feed() {
   local url="$1" dest="$2" folder="$3"
   rm -rf "${dest}"
@@ -376,7 +376,7 @@ clone_feed() {
   git clone -q --depth=1 --branch opkg "${url}" "${dest}" 2>/dev/null
 }
 
-# 包名提取：ipk 为 <name>_<version>_<arch>.ipk；apk 为 <name>-<version>.apk
+# Package name extraction: ipk is <name>_<version>_<arch>.ipk, apk is <name>-<version>.apk
 pkg_name_of() {
   local base="${1##*/}"
   if [[ "${base}" == *.ipk ]]; then
@@ -455,7 +455,7 @@ DEFAULT_PACKAGES=(
 )
 
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
-  # apk-* 只存在于 25.x
+  # apk-* packages exist only on 25.x
   DEFAULT_PACKAGES+=("-apk-mbedtls" "-libustream-mbedtls")
   DEFAULT_PACKAGES+=("apk-openssl" "libustream-openssl")
   DEFAULT_PACKAGES+=("luci-i18n-package-manager-zh-cn")
@@ -463,7 +463,7 @@ else
   DEFAULT_PACKAGES+=("-libustream-mbedtls" "libustream-openssl")
 fi
 
-# 不拨号时去掉 ppp 省体积
+# Drop ppp when not dialing to save space
 if [[ -z "${PPPOE_ACCOUNT}" || -z "${PPPOE_PASSWORD}" ]]; then
   DEFAULT_PACKAGES+=("-ppp" "-ppp-mod-pppoe")
 fi
@@ -493,8 +493,8 @@ case "${PLATFORM}" in
   x86)      AUTOCORE_PACKAGE="autocore-x86" ;;
   rockchip) AUTOCORE_PACKAGE="autocore-arm" ;;
 esac
-# 两源当前不产出 autocore（package 源码有但目标限定未进 feed），
-# 导入包里存在才加入，避免 25.x apk 缺包硬失败 / 24.x 静默缺包
+# autocore may be absent from the feeds (target-limited in source),
+# so add it only when imported: 25.x apk hard-fails on missing packages, 24.x silently skips
 if [[ -n "${AUTOCORE_PACKAGE}" && -n "${IMPORTED_PKGS[${AUTOCORE_PACKAGE}]:-}" ]]; then
   DEFAULT_PACKAGES+=( "${AUTOCORE_PACKAGE}" )
   log_ok "已添加硬件信息包: ${AUTOCORE_PACKAGE}"
@@ -505,15 +505,15 @@ fi
 PACKAGES="${DEFAULT_PACKAGES[*]}"
 [[ -n "${USER_PACKAGES}" ]] && PACKAGES="${PACKAGES} ${USER_PACKAGES}"
 
-# 保序去重，避免重复依赖告警
+# Order-preserving dedupe to avoid duplicate dependency warnings
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 
-# apk/opkg 都按最高版本选包，官方同名包版本更高时会抢走两源的包
-# （如 25.12 官方 luci-app-adguardhome 26.x > package 源 1.1.2），
-# 必须把这些包锁定到两源导入的版本，ImageBuilder 官方也用 name=version 锁定
+# apk/opkg pick the highest version across repositories, so a newer official
+# package shadows the feed copy (e.g. official luci-app-adguardhome 26.x on 25.12
+# vs 1.1.2 in the package feed); pin these to the imported feed version via name=version
 PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn)
-# 锁定项必须放列表末尾：ImageBuilder Makefile 的 FormatPackages 不重置
-# pkg_ver，带 =version 的包后面所有包都会被误加同一版本约束
+# Pins go last as a second guard: FormatPackages in the ImageBuilder Makefile
+# does not reset pkg_ver, so later packages would inherit the constraint
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
     PACKAGES=" ${PACKAGES} "
@@ -523,7 +523,7 @@ for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
       if [[ "${PKG_FORMAT}" == "apk" ]]; then
         PACKAGES="${PACKAGES} ${prefer}=${IMPORTED_VERSIONS[${prefer}]}"
       else
-        # opkg 不支持 name=version，直接装两源导入的 ipk 文件
+        # opkg has no name=version syntax, install the imported ipk file directly
         PACKAGES="${PACKAGES} packages/${IMPORTED_FILES[${prefer}]}"
       fi
       log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先两源版本）"
@@ -535,7 +535,7 @@ done
 log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
 echo "${PACKAGES}" | fold -s -w 96 | sed 's/^/    /' 
 
-# 内置 mihomo 内核 + GeoIP/GeoSite
+# Bundle the mihomo core plus GeoIP/GeoSite data
 if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   log_section "OpenClash 内核与规则数据"
   log_step "已选择 luci-app-openclash，内置 OpenClash 内核与规则数据"
@@ -578,7 +578,7 @@ if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   fi
 fi
 
-# 25.12 IB 内部 mkndx 静默失败（官方 issue #23154），必须手动生成索引
+# The 25.12 ImageBuilder mkndx fails silently (upstream issue #23154); generate the index manually
 if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
   log_section "apk 索引"
   log_step "检测到 ${#PKG_FILES[@]} 个第三方 .apk 包，准备 apk 索引..."
@@ -590,7 +590,7 @@ if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
     echo "::error::未找到 apk 工具，无法为第三方 .apk 生成索引"
     exit 1
   fi
-  # 关闭构建期签名校验（本地 packages/ 是临时源；运行期仍按 /etc/apk/keys 校验）
+  # Disable build-time signature checks (local packages/ is temporary; runtime still verifies via /etc/apk/keys)
   if [[ -f "${IB_ROOT}/.config" ]]; then
     sed -i 's/^CONFIG_SIGNATURE_CHECK=.*/CONFIG_SIGNATURE_CHECK=/' "${IB_ROOT}/.config" 2>/dev/null || true
     log_ok "已关闭构建期 CONFIG_SIGNATURE_CHECK"
@@ -621,7 +621,7 @@ if ! make image \
   exit 1
 fi
 
-# opkg 只打一行 "Unknown package" 就继续，必须显式提示缺包
+# opkg only prints one "Unknown package" line and continues, so surface missing packages explicitly
 if grep -qE "Unknown package|unable to select packages" "${BUILD_LOG}"; then
   echo "::warning::构建中出现未知包（已跳过，固件里不会有它们）："
   grep -E "Unknown package|no such package" "${BUILD_LOG}" | sort -u | sed 's/^/   /' || true
