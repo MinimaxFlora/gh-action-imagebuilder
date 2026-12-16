@@ -63,21 +63,15 @@ done
 # Network may not be up on first boot; write feed config only, do not run update
 if command -v apk >/dev/null 2>&1; then
   mkdir -p /etc/apk/repositories.d
-  for host in https://opkg.tatalvpai.vip https://package.tatalvpai.vip https://package.tatalvpai.vip/__FEED_DIR__/kmod; do
-    case "$host" in
-      */kmod) FEED="$host/packages.adb" ;;
-      *) FEED="$host/__FEED_DIR__/packages.adb" ;;
-    esac
+  for host in https://opkg.tatalvpai.vip https://package.tatalvpai.vip; do
+    FEED="$host/__FEED_DIR__/packages.adb"
     grep -qxF "$FEED" /etc/apk/repositories.d/customfeeds.list 2>/dev/null \
       || echo "$FEED" >> /etc/apk/repositories.d/customfeeds.list
   done
 elif command -v opkg >/dev/null 2>&1; then
-  for pair in "helloworld https://opkg.tatalvpai.vip" "package https://package.tatalvpai.vip" "package_kmod https://package.tatalvpai.vip/__FEED_DIR__/kmod"; do
+  for pair in "helloworld https://opkg.tatalvpai.vip" "package https://package.tatalvpai.vip"; do
     set -- $pair
-    case "$2" in
-      */kmod) FEED="$2" ;;
-      *) FEED="$2/__FEED_DIR__" ;;
-    esac
+    FEED="$2/__FEED_DIR__"
     grep -qF "$FEED" /etc/opkg/customfeeds.conf 2>/dev/null \
       || echo "src/gz $1 $FEED" >> /etc/opkg/customfeeds.conf
   done
