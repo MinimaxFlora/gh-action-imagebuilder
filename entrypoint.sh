@@ -7,6 +7,31 @@ C_DIM='\033[2m'
 C_GREEN='\033[32m'
 C_CYAN='\033[36m'
 C_YELLOW='\033[33m'
+C_MAGENTA='\033[35m'
+C_RED='\033[31m'
+if [[ -n "${NO_COLOR:-}" ]]; then
+  C_RESET='' C_BOLD='' C_DIM='' C_GREEN='' C_CYAN='' C_YELLOW='' C_MAGENTA='' C_RED=''
+fi
+
+START_TS="$(date +%s)"
+
+log_section() {
+  echo ""
+  echo -e "${C_CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${C_RESET}"
+  echo -e "  ${C_BOLD}$1${C_RESET}"
+  echo -e "${C_CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${C_RESET}"
+}
+log_step() { echo -e "  ${C_CYAN}▸${C_RESET} $*"; }
+log_ok()   { echo -e "  ${C_GREEN}✓${C_RESET} $*"; }
+log_warn() { echo -e "  ${C_YELLOW}⚠${C_RESET} $*"; }
+log_kv()   { printf "  ${C_YELLOW}%s${C_RESET} %s\n" "$1" "$2"; }
+human_size() {
+  local b="$1"
+  if (( b >= 1073741824 )); then awk -v b="$b" 'BEGIN{printf "%.2f GB", b/1073741824}'
+  elif (( b >= 1048576 )); then awk -v b="$b" 'BEGIN{printf "%.1f MB", b/1048576}'
+  elif (( b >= 1024 )); then awk -v b="$b" 'BEGIN{printf "%.1f KB", b/1024}'
+  else printf '%s B' "$b"; fi
+}
 
 ACTION_NAME="gh-action-imagebuilder"
 ACTION_AUTHOR="MinimaxFlora"
@@ -38,7 +63,7 @@ ACTION_PATH="${GITHUB_ACTION_PATH:?GITHUB_ACTION_PATH is required}"
 # QuickFile 依赖 nginx，出现时强制切换
 if grep -qi "quickfile" <<<"${USER_PACKAGES}"; then
   if [[ "${WEB_SERVER}" != "nginx" ]]; then
-    echo -e "${C_YELLOW}>>${C_RESET} 检测到 packages 含 quickfile（依赖 nginx），web_server 由 ${WEB_SERVER} 自动切换为 nginx"
+    log_warn "检测到 packages 含 quickfile（依赖 nginx），web_server 由 ${WEB_SERVER} 自动切换为 nginx"
     WEB_SERVER="nginx"
   fi
 fi
@@ -72,19 +97,19 @@ fi
 IFS='|' read -r _ IB_SUBDIR FEED_FOLDER PLATFORM IB_HOSTSUFFIX <<<"${ARCH_ROW}"
 
 echo ""
-echo -e "  ${C_CYAN}${C_BOLD}◆ OpenWrt ImageBuilder${C_RESET}"
-echo -e "  ${C_DIM}${ACTION_NAME} · ${ACTION_VERSION} · ${ACTION_AUTHOR}${C_RESET}"
-echo ""
-echo -e "  ${C_GREEN}${C_BOLD}构建参数${C_RESET}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "架构" "${ARCH_RAW} → ${ARCH} (${IB_SUBDIR})"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "版本" "${VERSION}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "profile" "${PROFILE}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s MB\n" "rootfs" "${ROOTFS_PARTSIZE}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "LAN IP" "${LAN_IP}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s / %s\n" "Web/主题" "${WEB_SERVER}" "${THEME}"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "PPPoE" "$([[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]] && echo yes || echo no)"
-printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "root 密码" "$([[ -n "${ROOT_PASSWORD}" ]] && echo '已设置（只写入哈希）' || echo '保持空密码')"
-echo ""
+echo -e "${C_CYAN}╭──────────────────────────────────────────────────────────╮${C_RESET}"
+echo -e "${C_CYAN}│${C_RESET}  ${C_MAGENTA}${C_BOLD}◆ OpenWrt ImageBuilder${C_RESET}"
+echo -e "${C_CYAN}│${C_RESET}  ${C_DIM}${ACTION_NAME} · ${ACTION_VERSION} · ${ACTION_AUTHOR}${C_RESET}"
+echo -e "${C_CYAN}╰──────────────────────────────────────────────────────────╯${C_RESET}"
+log_section "构建参数"
+log_kv "架  构  " "${ARCH_RAW} → ${ARCH} (${IB_SUBDIR})"
+log_kv "版  本  " "${VERSION}"
+log_kv "profile " "${PROFILE}"
+log_kv "rootfs  " "${ROOTFS_PARTSIZE} MB"
+log_kv "LAN IP  " "${LAN_IP}"
+log_kv "Web/主题" "${WEB_SERVER} / ${THEME}"
+log_kv "PPPoE   " "$([[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]] && echo yes || echo no)"
+log_kv "root密码" "$([[ -n "${ROOT_PASSWORD}" ]] && echo '已设置（只写入哈希）' || echo '保持空密码')"
 
 # 系列号取最新稳定版：.versions.json 优先，失败回退目录列表
 detect_latest_from_json() {
@@ -101,13 +126,14 @@ detect_latest_from_html() {
     | grep -oE "${series}\.[0-9]+\.[0-9]+" | sort -V | tail -1 || true
 }
 
+log_section "版本检测"
 if [[ "${VERSION}" =~ ^[0-9]+$ ]]; then
-  echo -e "${C_CYAN}>>${C_RESET} 自动检测 OpenWrt v${VERSION}.* 系列最新稳定版..."
+  log_step "自动检测 OpenWrt v${VERSION}.* 系列最新稳定版..."
   LATEST="$(detect_latest_from_json "${VERSION}")"
   [[ -n "${LATEST}" ]] || LATEST="$(detect_latest_from_html "${VERSION}")"
   if [[ -n "${LATEST}" ]]; then
     VERSION="${LATEST}"
-    echo -e "${C_CYAN}>>${C_RESET} 检测到最新版本: ${VERSION}"
+    log_step "检测到最新版本: ${VERSION}"
   else
     echo "::error::未检测到 OpenWrt v${VERSION}.* 系列版本（已尝试 .versions.json 与目录列表）"
     exit 1
@@ -124,8 +150,9 @@ else
   PKG_FORMAT="ipk"
 fi
 FEED_DIR="openwrt-${VERSION%.*}/${FEED_FOLDER}"
-echo -e "${C_CYAN}>>${C_RESET} 第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
+log_step "第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
 
+log_section "下载 ImageBuilder"
 # 缓存命中省下载；官方 sha256 校验，缓存损坏自动重下一次
 TARBALL="openwrt-imagebuilder-${VERSION}-${ARCH}.${IB_HOSTSUFFIX}.tar.zst"
 BASE_URL="${OPENWRT_DL}/${VERSION}/targets/${IB_SUBDIR}"
@@ -160,9 +187,9 @@ IB_CACHE="${IMAGEBUILDER_CACHE:-${HOME:-/tmp}/.cache/imagebuilder}"
 if mkdir -p "${IB_CACHE}" 2>/dev/null && [[ -w "${IB_CACHE}" ]]; then
   CACHED="${IB_CACHE}/${TARBALL}"
   if [[ -f "${CACHED}" ]] && verify_tarball "${CACHED}"; then
-    echo -e "${C_CYAN}>>${C_RESET} 命中 ImageBuilder 缓存: ${CACHED}"
+    log_step "命中 ImageBuilder 缓存: ${CACHED}"
   else
-    echo -e "${C_CYAN}>>${C_RESET} 下载 ImageBuilder: ${URL}"
+    log_step "下载 ImageBuilder: ${URL}"
     rm -f "${CACHED}"
     fetch_tarball "${CACHED}"
     if ! verify_tarball "${CACHED}"; then
@@ -175,14 +202,14 @@ if mkdir -p "${IB_CACHE}" 2>/dev/null && [[ -w "${IB_CACHE}" ]]; then
   ln -f "${CACHED}" "${IB_DIR}/imagebuilder.tar.zst" 2>/dev/null \
     || cp -f "${CACHED}" "${IB_DIR}/imagebuilder.tar.zst"
 else
-  echo -e "${C_CYAN}>>${C_RESET} 下载 ImageBuilder: ${URL}"
+  log_step "下载 ImageBuilder: ${URL}"
   fetch_tarball "${IB_DIR}/imagebuilder.tar.zst"
   verify_tarball "${IB_DIR}/imagebuilder.tar.zst" \
     || { echo "::error::ImageBuilder 下载校验失败: ${URL}"; exit 1; }
 fi
-echo -e "${C_CYAN}>>${C_RESET} sha256 校验通过 (${TARBALL})"
+log_ok "sha256 校验通过 (${TARBALL})"
 
-echo -e "${C_CYAN}>>${C_RESET} 解压 ImageBuilder..."
+log_step "解压 ImageBuilder..."
 tar --no-same-owner --zstd -xf "${IB_DIR}/imagebuilder.tar.zst" -C "${IB_DIR}"
 rm -f "${IB_DIR}/imagebuilder.tar.zst"
 
@@ -191,7 +218,7 @@ if [[ -z "${IB_ROOT}" ]]; then
   echo "::error::ImageBuilder 解压失败，未找到 openwrt-imagebuilder-* 目录"
   exit 1
 fi
-echo -e "${C_CYAN}>>${C_RESET} ImageBuilder 目录: ${IB_ROOT}"
+log_step "ImageBuilder 目录: ${IB_ROOT}"
 
 # 25.12 ImageBuilder 的 GetABISuffix 用 awk -F= 取 $2，tags 同时含
 # openwrt:abiversion=<v> 与 openwrt:section=<s> 时会拼出 "openwrt:section"
@@ -309,23 +336,25 @@ chmod +x "${UCI_SCRIPT}"
 
 cp -f "${ACTION_PATH}/files/etc/banner" "${IB_DIR}/files/etc/banner"
 
+log_section "固件定制"
 # 签名公钥唯一来源是仓库 key/，按包格式各放一把
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
   mkdir -p "${IB_DIR}/files/etc/apk/keys"
   cp -f "${ACTION_PATH}/key/key-build.pem" "${IB_DIR}/files/etc/apk/keys/key-build.pem"
-  echo -e "${C_CYAN}>>${C_RESET} 已预置 apk 签名公钥: /etc/apk/keys/key-build.pem"
+  log_ok "已预置 apk 签名公钥: /etc/apk/keys/key-build.pem"
 else
   mkdir -p "${IB_DIR}/files/etc/opkg/keys"
   cp -f "${ACTION_PATH}/key/key-build.pub" "${IB_DIR}/files/etc/opkg/keys/key-build.pub"
-  echo -e "${C_CYAN}>>${C_RESET} 已预置 opkg 签名公钥: /etc/opkg/keys/key-build.pub"
+  log_ok "已预置 opkg 签名公钥: /etc/opkg/keys/key-build.pub"
 fi
 
-echo -e "${C_CYAN}>>${C_RESET} 已写入构建信息 /etc/openwrt_build.json 与登录横幅 /etc/banner"
-[[ -n "${LAN_IP}" ]] && echo -e "${C_CYAN}>>${C_RESET} 已写入默认管理地址 ${LAN_IP}"
-[[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]] && echo -e "${C_CYAN}>>${C_RESET} 已写入 PPPoE 拨号配置"
-[[ -n "${ROOT_PASSWORD}" ]] && echo -e "${C_CYAN}>>${C_RESET} 已写入 root 密码哈希（首次启动生效）"
+log_ok "已写入构建信息 /etc/openwrt_build.json 与登录横幅 /etc/banner"
+[[ -n "${LAN_IP}" ]] && log_ok "已写入默认管理地址 ${LAN_IP}"
+[[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]] && log_ok "已写入 PPPoE 拨号配置"
+[[ -n "${ROOT_PASSWORD}" ]] && log_ok "已写入 root 密码哈希（首次启动生效）"
 true
 
+log_section "第三方软件包（helloworld + package 两源）"
 # 两源 sparse 克隆 opkg 分支；重叠包按包名去重，先导入的 helloworld 优先
 clone_feed() {
   local url="$1" dest="$2" folder="$3"
@@ -374,15 +403,15 @@ for feed in "${FEED_REPOS[@]}"; do
   done
   shopt -u nullglob
   IMPORTED_COUNT=$((IMPORTED_COUNT + count))
-  echo -e "${C_CYAN}>>${C_RESET} 已从 ${feed_name} 导入 ${count} 个 .${PKG_FORMAT} 包 (${FEED_DIR})"
+  log_ok "已从 ${feed_name} 导入 ${count} 个 .${PKG_FORMAT} 包 (${FEED_DIR})"
 done
-echo -e "${C_CYAN}>>${C_RESET} 第三方包合计导入 ${IMPORTED_COUNT} 个（按包名去重）"
+log_ok "第三方包合计导入 ${IMPORTED_COUNT} 个（按包名去重）"
 
 EXPECTED_EXT=".${PKG_FORMAT}"
 shopt -s nullglob
 PKG_FILES=( "${PKG_DIR_PATH}"/*"${EXPECTED_EXT}" )
 shopt -u nullglob
-echo -e "${C_CYAN}>>${C_RESET} packages/ 内容: ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
+log_step "packages/ 内容: ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
 
 DEFAULT_PACKAGES=(
   "-dnsmasq"
@@ -430,7 +459,8 @@ case "${THEME,,}" in
             THEME_PACKAGES="luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn" ;;
 esac
 DEFAULT_PACKAGES+=( ${THEME_PACKAGES} )
-echo -e "${C_CYAN}>>${C_RESET} 已选择主题: ${THEME} → ${THEME_PACKAGES}"
+log_section "软件包列表"
+log_ok "已选择主题: ${THEME} → ${THEME_PACKAGES}"
 
 AUTOCORE_PACKAGE=""
 case "${PLATFORM}" in
@@ -441,9 +471,9 @@ esac
 # 导入包里存在才加入，避免 25.x apk 缺包硬失败 / 24.x 静默缺包
 if [[ -n "${AUTOCORE_PACKAGE}" && -n "${IMPORTED_PKGS[${AUTOCORE_PACKAGE}]:-}" ]]; then
   DEFAULT_PACKAGES+=( "${AUTOCORE_PACKAGE}" )
-  echo -e "${C_CYAN}>>${C_RESET} 已添加硬件信息包: ${AUTOCORE_PACKAGE}"
+  log_ok "已添加硬件信息包: ${AUTOCORE_PACKAGE}"
 elif [[ -n "${AUTOCORE_PACKAGE}" ]]; then
-  echo -e "${C_YELLOW}>>${C_RESET} 两源无 ${AUTOCORE_PACKAGE} 包，跳过硬件信息包"
+  log_warn "两源无 ${AUTOCORE_PACKAGE} 包，跳过硬件信息包"
 fi
 
 PACKAGES="${DEFAULT_PACKAGES[*]}"
@@ -451,12 +481,13 @@ PACKAGES="${DEFAULT_PACKAGES[*]}"
 
 # 保序去重，避免重复依赖告警
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
-echo -e "${C_CYAN}>>${C_RESET} 最终软件包列表:"
-echo "    ${PACKAGES}"
+log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
+echo "${PACKAGES}" | fold -s -w 96 | sed 's/^/    /' 
 
 # 内置 mihomo 内核 + GeoIP/GeoSite
 if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
-  echo -e "${C_CYAN}>>${C_RESET} 已选择 luci-app-openclash，内置 OpenClash 内核与规则数据"
+  log_section "OpenClash 内核与规则数据"
+  log_step "已选择 luci-app-openclash，内置 OpenClash 内核与规则数据"
   mkdir -p "${IB_DIR}/files/etc/openclash/core"
 
   META_URL=""
@@ -467,30 +498,30 @@ if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   esac
 
   if [[ -n "${META_URL}" ]]; then
-    echo -e "${C_CYAN}>>${C_RESET} 下载 mihomo 内核..."
+    log_step "下载 mihomo 内核..."
     if curl -fsSL --retry 3 --connect-timeout 20 "${META_URL}" \
          | tar xOvz > "${IB_DIR}/files/etc/openclash/core/clash_meta" 2>/dev/null \
        && [[ -s "${IB_DIR}/files/etc/openclash/core/clash_meta" ]]; then
       chmod +x "${IB_DIR}/files/etc/openclash/core/clash_meta"
-      echo -e "${C_CYAN}>>${C_RESET} 内核: $(wc -c < "${IB_DIR}/files/etc/openclash/core/clash_meta") 字节"
+      log_ok "内核: $(human_size "$(wc -c < "${IB_DIR}/files/etc/openclash/core/clash_meta")")"
     else
       echo "::warning::OpenClash 内核下载失败"
       rm -f "${IB_DIR}/files/etc/openclash/core/clash_meta"
     fi
   fi
 
-  echo -e "${C_CYAN}>>${C_RESET} 下载 GeoIP / GeoSite 规则数据..."
+  log_step "下载 GeoIP / GeoSite 规则数据..."
   if curl -fsSL --retry 3 --connect-timeout 20 \
        -o "${IB_DIR}/files/etc/openclash/GeoIP.dat" \
        "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"; then
-    echo -e "${C_CYAN}>>${C_RESET} GeoIP.dat: $(wc -c < "${IB_DIR}/files/etc/openclash/GeoIP.dat") 字节"
+    log_ok "GeoIP.dat: $(human_size "$(wc -c < "${IB_DIR}/files/etc/openclash/GeoIP.dat")")"
   else
     echo "::warning::GeoIP.dat 下载失败"
   fi
   if curl -fsSL --retry 3 --connect-timeout 20 \
        -o "${IB_DIR}/files/etc/openclash/GeoSite.dat" \
        "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"; then
-    echo -e "${C_CYAN}>>${C_RESET} GeoSite.dat: $(wc -c < "${IB_DIR}/files/etc/openclash/GeoSite.dat") 字节"
+    log_ok "GeoSite.dat: $(human_size "$(wc -c < "${IB_DIR}/files/etc/openclash/GeoSite.dat")")"
   else
     echo "::warning::GeoSite.dat 下载失败"
   fi
@@ -498,7 +529,8 @@ fi
 
 # 25.12 IB 内部 mkndx 静默失败（官方 issue #23154），必须手动生成索引
 if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
-  echo -e "${C_CYAN}>>${C_RESET} 检测到 ${#PKG_FILES[@]} 个第三方 .apk 包，准备 apk 索引..."
+  log_section "apk 索引"
+  log_step "检测到 ${#PKG_FILES[@]} 个第三方 .apk 包，准备 apk 索引..."
   APK_BIN="${IB_ROOT}/staging_dir/host/bin/apk"
   if [[ ! -x "${APK_BIN}" ]]; then
     APK_BIN="$(command -v apk 2>/dev/null || true)"
@@ -510,16 +542,19 @@ if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
   # 关闭构建期签名校验（本地 packages/ 是临时源；运行期仍按 /etc/apk/keys 校验）
   if [[ -f "${IB_ROOT}/.config" ]]; then
     sed -i 's/^CONFIG_SIGNATURE_CHECK=.*/CONFIG_SIGNATURE_CHECK=/' "${IB_ROOT}/.config" 2>/dev/null || true
-    echo -e "${C_CYAN}>>${C_RESET} 已关闭构建期 CONFIG_SIGNATURE_CHECK"
+    log_ok "已关闭构建期 CONFIG_SIGNATURE_CHECK"
   fi
   if (cd "${PKG_DIR_PATH}" && "${APK_BIN}" mkndx --allow-untrusted -o packages.adb ./*.apk) >/dev/null 2>&1; then
-    echo -e "${C_CYAN}>>${C_RESET} 已生成 packages/packages.adb（未签名索引，${#PKG_FILES[@]} 包）"
+    log_ok "已生成 packages/packages.adb（未签名索引，${#PKG_FILES[@]} 包）"
   else
     echo "::error::apk 索引生成失败，第三方包无法安装（中断构建，避免产出半成品固件）"
     exit 1
   fi
 fi
 
+log_section "开始构建固件"
+log_kv "profile " "${PROFILE}"
+log_kv "rootfs  " "${ROOTFS_PARTSIZE} MB"
 cd "${IB_ROOT}"
 BUILD_LOG="${WORKSPACE}/imagebuilder-build.log"
 if ! make image \
@@ -541,10 +576,6 @@ if grep -qE "Unknown package|unable to select packages" "${BUILD_LOG}"; then
   grep -E "Unknown package|no such package" "${BUILD_LOG}" | sort -u | sed 's/^/   /' || true
 fi
 
-echo ""
-echo -e "  ${C_GREEN}${C_BOLD}✅ Build completed successfully${C_RESET}"
-echo -e "  ${C_DIM}${ACTION_NAME} · ${ACTION_VERSION} · ${ACTION_AUTHOR}${C_RESET}"
-echo ""
 
 FIRMWARE_DIR="${IB_ROOT}/bin/targets"
 if [[ ! -d "${FIRMWARE_DIR}" ]]; then
@@ -578,7 +609,17 @@ TOTAL_SIZE="$(du -cb "${MAIN_IMAGES[@]}" 2>/dev/null | tail -1 | awk '{print $1}
   echo "__MULTILINE_EOF__"
 } >> "${GITHUB_OUTPUT}"
 
-echo -e "${C_CYAN}>>${C_RESET} 固件输出目录: ${FIRMWARE_DIR}"
-echo -e "${C_CYAN}>>${C_RESET} 可刷机镜像 ${#MAIN_IMAGES[@]} 个，合计 $(( ${TOTAL_SIZE:-0} / 1024 / 1024 )) MB:"
-printf '     %s\n' "${MAIN_IMAGES[@]}"
-echo -e "${C_CYAN}>>${C_RESET} 主镜像 sha256: ${MAIN_SHA}"
+ELAPSED=$(( $(date +%s) - START_TS ))
+echo ""
+echo -e "${C_GREEN}╭──────────────────────────────────────────────────────────╮${C_RESET}"
+echo -e "${C_GREEN}│${C_RESET}  ${C_GREEN}${C_BOLD}✓ 构建完成${C_RESET}  ${C_DIM}${ACTION_NAME} · ${ACTION_VERSION} · ${ACTION_AUTHOR}${C_RESET}"
+echo -e "${C_GREEN}╰──────────────────────────────────────────────────────────╯${C_RESET}"
+log_kv "OpenWrt " "${VERSION} · ${ARCH} · ${PROFILE}"
+log_kv "耗  时  " "$(( ELAPSED / 60 )) 分 $(( ELAPSED % 60 )) 秒"
+log_kv "输出目录" "${FIRMWARE_DIR}"
+log_kv "镜  像  " "${#MAIN_IMAGES[@]} 个，合计 $(human_size "${TOTAL_SIZE:-0}")"
+for img in "${MAIN_IMAGES[@]}"; do
+  printf "    ${C_DIM}•${C_RESET} %s ${C_DIM}(%s)${C_RESET}\n" "${img##*/}" "$(human_size "$(wc -c < "${img}")")"
+done
+log_kv "sha256  " "${MAIN_SHA}"
+echo ""
