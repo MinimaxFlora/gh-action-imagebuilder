@@ -164,7 +164,7 @@ service nginx restart
 | 预设值 | 安装包 |
 | ------ | ------ |
 | `argon`（默认） | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
-| `vantage` | `luci-theme-vantage luci-app-vantage` |
+| `vantage` | `luci-theme-vantage luci-app-vantage luci-i18n-vantage-zh-cn luci-i18n-vantage-theme-zh-cn` |
 | `aurora` | `luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn` |
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |

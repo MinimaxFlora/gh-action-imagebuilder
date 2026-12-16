@@ -128,7 +128,7 @@ jobs:
 | 預設 | 安裝的套件 |
 | --- | --- |
 | `argon`（預設） | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
-| `vantage` | `luci-theme-vantage luci-app-vantage` |
+| `vantage` | `luci-theme-vantage luci-app-vantage luci-i18n-vantage-zh-cn luci-i18n-vantage-theme-zh-cn` |
 | `aurora` | `luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn` |
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |

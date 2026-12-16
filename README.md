@@ -129,7 +129,7 @@ Case-insensitive, default `argon`; unset or invalid values fall back to argon.
 | Preset | Packages installed |
 | --- | --- |
 | `argon` (default) | `luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn` |
-| `vantage` | `luci-theme-vantage luci-app-vantage` |
+| `vantage` | `luci-theme-vantage luci-app-vantage luci-i18n-vantage-zh-cn luci-i18n-vantage-theme-zh-cn` |
 | `aurora` | `luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn` |
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |

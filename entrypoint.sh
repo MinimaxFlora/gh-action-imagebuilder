@@ -450,7 +450,7 @@ else
 fi
 
 case "${THEME,,}" in
-  "vantage") THEME_PACKAGES="luci-theme-vantage luci-app-vantage" ;;
+  "vantage") THEME_PACKAGES="luci-theme-vantage luci-app-vantage luci-i18n-vantage-zh-cn luci-i18n-vantage-theme-zh-cn" ;;
   "aurora") THEME_PACKAGES="luci-theme-aurora luci-app-aurora-config luci-i18n-aurora-config-zh-cn" ;;
   "design") THEME_PACKAGES="luci-theme-design" ;;
   "shadcn") THEME_PACKAGES="luci-theme-shadcn" ;;
