@@ -1,26 +1,6 @@
 #!/usr/bin/env bash
-# =============================================================================
-#  Build OpenWrt firmware with a downloaded ImageBuilder tarball
-# -----------------------------------------------------------------------------
-#  No Docker involved: the official openwrt-imagebuilder tarball is downloaded
-#  from downloads.openwrt.org and built directly on the runner.
-#
-#  Steps:
-#    1.  Validate inputs (single arch table / version series / package format)
-#    2.  Resolve the OpenWrt release version (.versions.json, HTML fallback)
-#    3.  Download + sha256 verify + extract the ImageBuilder tarball
-#    4.  Prepare files/ (build manifest, uci-defaults, banner, signing key)
-#    5.  Import third-party packages (.ipk / .apk) from the helloworld +
-#        package feeds (opkg branch) into packages/
-#    6.  Assemble the package list (version-conditional defaults)
-#    7.  make image (with readable failure diagnostics)
-#    8.  Expose outputs (firmware_dir / firmware_files / manifest / sha256)
-# =============================================================================
 set -euo pipefail
 
-# -----------------------------------------------------------------------------
-# 0. ANSI colors + action info
-# -----------------------------------------------------------------------------
 C_RESET='\033[0m'
 C_BOLD='\033[1m'
 C_DIM='\033[2m'
@@ -31,14 +11,11 @@ C_YELLOW='\033[33m'
 ACTION_NAME="gh-action-imagebuilder"
 ACTION_AUTHOR="MinimaxFlora"
 ACTION_REF="${GITHUB_ACTION_REF:-refs/heads/main}"
-ACTION_VERSION="${ACTION_REF##*/}"          # refs/tags/v8.0 -> v8.0
+ACTION_VERSION="${ACTION_REF##*/}"
 [[ "${ACTION_VERSION}" == "main" ]] && ACTION_VERSION="dev"
 
-# -----------------------------------------------------------------------------
-# 1. Inputs (injected as environment variables by action.yml)
-# -----------------------------------------------------------------------------
 ARCH_RAW="${INPUT_ARCH:-x86-64}"
-VERSION="${INPUT_VERSION:-25}"                  # 25 / 24 (series) or exact X.Y.Z
+VERSION="${INPUT_VERSION:-25}"
 PROFILE="${INPUT_PROFILE:-generic}"
 ROOTFS_PARTSIZE="${INPUT_ROOTFS_PARTSIZE:-1024}"
 LAN_IP="${INPUT_LAN_IP:-192.168.1.1}"
@@ -46,10 +23,9 @@ PPPOE_ACCOUNT="${INPUT_PPPOE_ACCOUNT:-}"
 PPPOE_PASSWORD="${INPUT_PPPOE_PASSWORD:-}"
 ROOT_PASSWORD="${INPUT_ROOT_PASSWORD:-}"
 USER_PACKAGES="${INPUT_PACKAGES:-}"
-WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"        # uhttpd / nginx
-THEME="${INPUT_THEME:-argon}"                   # argon/vantage/aurora/design/shadcn/fluent
-# 第三方源：openwrt_helloworld + openwrt_package 两仓 opkg 分支直接克隆；
-# 固件内写入两源已上线域名（两源同一把签名公钥，key/ 预置）
+WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"
+THEME="${INPUT_THEME:-argon}"
+# 两源同一把签名公钥（key/ 预置），固件内写入两源域名
 FEED_REPOS=(
   "openwrt_helloworld|https://github.com/MinimaxFlora/openwrt_helloworld.git|https://opkg.tatalvpai.vip"
   "openwrt_package|https://github.com/MinimaxFlora/openwrt_package.git|https://package.tatalvpai.vip"
@@ -59,7 +35,7 @@ WORKSPACE="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
 ACTION_PATH="${GITHUB_ACTION_PATH:?GITHUB_ACTION_PATH is required}"
 : "${GITHUB_OUTPUT:=/dev/stdout}"
 
-# QuickFile 依赖 nginx：packages 里出现 quickfile 时强制 nginx
+# QuickFile 依赖 nginx，出现时强制切换
 if grep -qi "quickfile" <<<"${USER_PACKAGES}"; then
   if [[ "${WEB_SERVER}" != "nginx" ]]; then
     echo -e "${C_YELLOW}>>${C_RESET} 检测到 packages 含 quickfile（依赖 nginx），web_server 由 ${WEB_SERVER} 自动切换为 nginx"
@@ -70,10 +46,6 @@ fi
 OPENWRT_DL="https://downloads.openwrt.org/releases"
 VERSIONS_JSON="https://downloads.openwrt.org/.versions.json"
 
-# -----------------------------------------------------------------------------
-# 1b. 架构表：一张表 = 目标目录 / 插件源目录 / 平台族 / IB 主机后缀
-#     新增架构只需加一行，不再分别维护三张 map 和多处 case。
-# -----------------------------------------------------------------------------
 # arch|target/subtarget|feed 架构目录|平台族|IB 主机后缀
 ARCH_ROWS=$(
   cat <<'EOF'
@@ -85,7 +57,6 @@ rockchip-armv8|rockchip/armv8|aarch64_generic|rockchip|Linux-x86_64
 EOF
 )
 
-# 旧别名兼容
 case "${ARCH_RAW}" in
   x86)      ARCH="x86-64" ;;
   rockchip) ARCH="rockchip-armv8" ;;
@@ -115,11 +86,7 @@ printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "PPPoE" "$([[ -n "${PPPOE_ACCOUNT}" &
 printf "  ${C_YELLOW}%-10s${C_RESET} %s\n" "root 密码" "$([[ -n "${ROOT_PASSWORD}" ]] && echo '已设置（只写入哈希）' || echo '保持空密码')"
 echo ""
 
-# -----------------------------------------------------------------------------
-# 2. Resolve the OpenWrt release version
-#    24 / 25 -> .versions.json 该系列最新稳定版（失败回退抓目录列表）
-#    X.Y.Z   -> 固定版本
-# -----------------------------------------------------------------------------
+# 系列号取最新稳定版：.versions.json 优先，失败回退目录列表
 detect_latest_from_json() {
   local series="$1"
   curl -fsS --connect-timeout 15 --retry 3 --retry-delay 3 "${VERSIONS_JSON}" 2>/dev/null \
@@ -150,7 +117,7 @@ elif [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# 包格式：25.x 起 apk，24.x 仍是 opkg；两源 opkg 分支按 openwrt-<major.minor>/<arch> 组织
+# 25.x 起 apk，24.x 仍是 opkg；两源按 openwrt-<major.minor>/<arch> 组织
 if [[ "${VERSION}" == 25* ]]; then
   PKG_FORMAT="apk"
 else
@@ -159,12 +126,7 @@ fi
 FEED_DIR="openwrt-${VERSION%.*}/${FEED_FOLDER}"
 echo -e "${C_CYAN}>>${C_RESET} 第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
 
-# -----------------------------------------------------------------------------
-# 3. Download + verify + extract the ImageBuilder tarball
-#    - 缓存到 $IMAGEBUILDER_CACHE（默认 ~/.cache/imagebuilder），CI 里配
-#      actions/cache 命中后省掉整包下载
-#    - 官方 sha256sums 校验；缓存损坏会自动重下一次
-# -----------------------------------------------------------------------------
+# 缓存命中省下载；官方 sha256 校验，缓存损坏自动重下一次
 TARBALL="openwrt-imagebuilder-${VERSION}-${ARCH}.${IB_HOSTSUFFIX}.tar.zst"
 BASE_URL="${OPENWRT_DL}/${VERSION}/targets/${IB_SUBDIR}"
 URL="${BASE_URL}/${TARBALL}"
@@ -260,10 +222,6 @@ if [[ "$(id -u)" != "0" ]]; then
   sudo chown -R "$(id -u):$(id -g)" "${IB_ROOT}" "${IB_DIR}/files" "${PKG_DIR_PATH}" 2>/dev/null || true
 fi
 
-# -----------------------------------------------------------------------------
-# 4. files/ 内容：构建溯源、首启脚本、登录横幅、签名公钥
-# -----------------------------------------------------------------------------
-# 4a. 构建溯源：设备上 cat /etc/openwrt_build.json 就知道这版固件从哪来
 python3 - "${IB_DIR}/files/etc/openwrt_build.json" <<PYEOF
 import json, os, sys, datetime
 data = {
@@ -281,14 +239,12 @@ data = {
 open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 PYEOF
 
-# 4b. 可选片段：默认管理地址
 LAN_BLOCK=""
 if [[ -n "${LAN_IP}" ]]; then
   LAN_BLOCK="uci set network.lan.ipaddr='${LAN_IP}'
 uci set network.lan.netmask='255.255.255.0'"
 fi
 
-# 4c. 可选片段：PPPoE 拨号
 PPPOE_BLOCK=""
 if [[ -n "${PPPOE_ACCOUNT}" && -n "${PPPOE_PASSWORD}" ]]; then
   PPPOE_BLOCK="uci set network.wan.proto='pppoe'
@@ -296,7 +252,7 @@ uci set network.wan.username='${PPPOE_ACCOUNT}'
 uci set network.wan.password='${PPPOE_PASSWORD}'"
 fi
 
-# 4d. 可选片段：root 密码 —— 构建期算哈希，镜像内不留明文
+# 构建期算哈希，镜像内不留明文
 ROOT_PW_BLOCK="# root 密码：未设置，保持默认空密码"
 if [[ -n "${ROOT_PASSWORD}" ]]; then
   if ! command -v openssl >/dev/null 2>&1; then
@@ -309,7 +265,6 @@ sed -i 's|^root:[^:]*:|root:${ROOT_HASH}:|' /etc/shadow"
   unset ROOT_HASH
 fi
 
-# 4e. 可选片段：nginx（WEB_SERVER=nginx 时启用）
 NGINX_BLOCK="# nginx：未启用"
 if [[ "${WEB_SERVER}" == "nginx" ]]; then
   NGINX_BLOCK="# nginx
@@ -327,7 +282,7 @@ uci commit nginx
 service nginx restart"
 fi
 
-# 4f. 从模板生成 99-custom.sh（Python 做占位符替换，避免多行 sed 转义问题）
+# Python 做占位符替换，避免多行 sed 转义问题
 UCI_SCRIPT="${IB_DIR}/files/etc/uci-defaults/99-custom.sh"
 python3 - "${ACTION_PATH}/files/etc/uci-defaults/99-custom.sh" "${UCI_SCRIPT}" \
   "${LAN_BLOCK}" "${PPPOE_BLOCK}" "${ROOT_PW_BLOCK}" "${NGINX_BLOCK}" \
@@ -352,10 +307,9 @@ open(out, 'w', encoding='utf-8').write(content)
 PYEOF
 chmod +x "${UCI_SCRIPT}"
 
-# 4g. SSH 登录横幅
 cp -f "${ACTION_PATH}/files/etc/banner" "${IB_DIR}/files/etc/banner"
 
-# 4h. 签名公钥：唯一来源是仓库 key/，按包格式各放一把
+# 签名公钥唯一来源是仓库 key/，按包格式各放一把
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
   mkdir -p "${IB_DIR}/files/etc/apk/keys"
   cp -f "${ACTION_PATH}/key/key-build.pem" "${IB_DIR}/files/etc/apk/keys/key-build.pem"
@@ -372,12 +326,7 @@ echo -e "${C_CYAN}>>${C_RESET} 已写入构建信息 /etc/openwrt_build.json 与
 [[ -n "${ROOT_PASSWORD}" ]] && echo -e "${C_CYAN}>>${C_RESET} 已写入 root 密码哈希（首次启动生效）"
 true
 
-# -----------------------------------------------------------------------------
-# 5. Import third-party packages into packages/
-#    两源（helloworld + package）opkg 分支 sparse 克隆 openwrt-<版本>/<arch>
-#    目录，.ipk/.apk 平铺导入；重叠包（v2ray-geoip/geosite）按包名去重，
-#    先导入的 helloworld 优先。
-# -----------------------------------------------------------------------------
+# 两源 sparse 克隆 opkg 分支；重叠包按包名去重，先导入的 helloworld 优先
 clone_feed() {
   local url="$1" dest="$2" folder="$3"
   rm -rf "${dest}"
@@ -435,10 +384,6 @@ PKG_FILES=( "${PKG_DIR_PATH}"/*"${EXPECTED_EXT}" )
 shopt -u nullglob
 echo -e "${C_CYAN}>>${C_RESET} packages/ 内容: ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
 
-# -----------------------------------------------------------------------------
-# 6. Assemble the package list
-#    共有包 + 版本专属包（apk / opkg 各一套），不把 25.x 的包名塞进 24.x
-# -----------------------------------------------------------------------------
 DEFAULT_PACKAGES=(
   "-dnsmasq"
   "dnsmasq-full"
@@ -456,16 +401,15 @@ DEFAULT_PACKAGES=(
 )
 
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
-  # apk-tools 3：换 openssl 变体（apk-* 只存在于 25.x）
+  # apk-* 只存在于 25.x
   DEFAULT_PACKAGES+=("-apk-mbedtls" "-libustream-mbedtls")
   DEFAULT_PACKAGES+=("apk-openssl" "libustream-openssl")
   DEFAULT_PACKAGES+=("luci-i18n-package-manager-zh-cn")
 else
-  # opkg：只换 libustream，不碰 apk-*
   DEFAULT_PACKAGES+=("-libustream-mbedtls" "libustream-openssl")
 fi
 
-# 不拨号时去掉 ppp，省镜像体积
+# 不拨号时去掉 ppp 省体积
 if [[ -z "${PPPOE_ACCOUNT}" || -z "${PPPOE_PASSWORD}" ]]; then
   DEFAULT_PACKAGES+=("-ppp" "-ppp-mod-pppoe")
 fi
@@ -505,14 +449,12 @@ fi
 PACKAGES="${DEFAULT_PACKAGES[*]}"
 [[ -n "${USER_PACKAGES}" ]] && PACKAGES="${PACKAGES} ${USER_PACKAGES}"
 
-# 去重（保序），避免重复条目触发重复依赖告警
+# 保序去重，避免重复依赖告警
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 echo -e "${C_CYAN}>>${C_RESET} 最终软件包列表:"
 echo "    ${PACKAGES}"
 
-# -----------------------------------------------------------------------------
-# 6.5 luci-app-openclash：内置 mihomo 内核 + GeoIP/GeoSite
-# -----------------------------------------------------------------------------
+# 内置 mihomo 内核 + GeoIP/GeoSite
 if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   echo -e "${C_CYAN}>>${C_RESET} 已选择 luci-app-openclash，内置 OpenClash 内核与规则数据"
   mkdir -p "${IB_DIR}/files/etc/openclash/core"
@@ -554,10 +496,7 @@ if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   fi
 fi
 
-# -----------------------------------------------------------------------------
-# 7. 25.x (apk)：生成 packages.adb 索引并关闭构建期签名校验
-#    25.12 ImageBuilder 内部 mkndx 静默失败（官方 issue #23154），必须手动生成
-# -----------------------------------------------------------------------------
+# 25.12 IB 内部 mkndx 静默失败（官方 issue #23154），必须手动生成索引
 if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
   echo -e "${C_CYAN}>>${C_RESET} 检测到 ${#PKG_FILES[@]} 个第三方 .apk 包，准备 apk 索引..."
   APK_BIN="${IB_ROOT}/staging_dir/host/bin/apk"
@@ -581,9 +520,6 @@ if [[ "${EXPECTED_EXT}" == ".apk" ]] && (( ${#PKG_FILES[@]} > 0 )); then
   fi
 fi
 
-# -----------------------------------------------------------------------------
-# 8. Build the firmware
-# -----------------------------------------------------------------------------
 cd "${IB_ROOT}"
 BUILD_LOG="${WORKSPACE}/imagebuilder-build.log"
 if ! make image \
@@ -610,9 +546,6 @@ echo -e "  ${C_GREEN}${C_BOLD}✅ Build completed successfully${C_RESET}"
 echo -e "  ${C_DIM}${ACTION_NAME} · ${ACTION_VERSION} · ${ACTION_AUTHOR}${C_RESET}"
 echo ""
 
-# -----------------------------------------------------------------------------
-# 9. Expose outputs
-# -----------------------------------------------------------------------------
 FIRMWARE_DIR="${IB_ROOT}/bin/targets"
 if [[ ! -d "${FIRMWARE_DIR}" ]]; then
   echo "::error::构建结束但没有 ${FIRMWARE_DIR}"
@@ -621,7 +554,6 @@ fi
 
 MANIFEST_PATH="$(find "${FIRMWARE_DIR}" -type f -name '*.manifest' | head -1 || true)"
 
-# 可刷机镜像：优先 *combined*.img.gz，退化为任意 img.gz
 mapfile -t MAIN_IMAGES < <(
   find "${FIRMWARE_DIR}" -type f -name '*combined*.img.gz' ! -name '*rootfs*' | sort
 )
