@@ -42,7 +42,7 @@
 | ⚡ **支援快取** | 命中 `~/.cache/imagebuilder` 時跳過下載（以 `actions/cache` 保存） |
 | 🖥️ **目標平台** | `x86-64`、`x86-generic`、`x86-geode`、`x86-legacy`、`rockchip-armv8` |
 | 🌐 **網頁伺服器** | `uhttpd`（預設，安裝 `luci`）或 `nginx`（安裝 `luci-nginx`，並附首次開機 nginx 設定）；選用 QuickFile 時會自動切換為 nginx |
-| 🎨 **LuCI 主題** | 六種預設 — `argon`（預設）、`vantage`、`aurora`、`design`、`shadcn`、`fluent` — 對應至主題 + 設定套件 |
+| 🎨 **LuCI 主題** | 七種預設 — `argon`（預設）、`vantage`、`aurora`、`design`、`shadcn`、`fluent`、`carbon` — 對應至主題 + 設定套件 |
 | 🔑 **密鑰不外洩** | root 密碼僅以 SHA-512 雜湊形式內嵌；PPPoE 憑證來自儲存庫 secrets |
 | 📦 **第三方套件** | 從已簽署的 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) 與 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 套件來源匯入，共用簽署金鑰已預先安裝於韌體中 |
 | 🧾 **可追溯** | 韌體內的 `/etc/openwrt_build.json` 記錄儲存庫、commit、run id、action 版本、OpenWrt 版本、profile、主題與建置時間 |
@@ -94,7 +94,7 @@ jobs:
 | `rootfs_partsize` | ❌ | `1024` | 根檔案系統分割區大小（MB）。預設值讓映像檔保持精簡；需要更多套件空間時請調高 |
 | `lan_ip` | ❌ | `192.168.1.1` | 預設管理 IP，於首次開機時透過 uci-defaults 寫入 |
 | `web_server` | ❌ | `uhttpd` | `uhttpd`（預設，安裝 `luci`）或 `nginx`（安裝 `luci-nginx` + 首次開機 nginx 設定） |
-| `theme` | ❌ | `argon` | LuCI 主題預設：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`；未設定或值無效時退回 argon |
+| `theme` | ❌ | `argon` | LuCI 主題預設：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`；未設定或值無效時退回 argon |
 | `root_password` | ❌ | *(空白)* | 韌體 root 密碼；僅內嵌 SHA-512 雜湊。留空則維持預設的空密碼 |
 | `pppoe_account` | ❌ | *(空白)* | 寬頻帳號；僅在帳號與密碼都設定時才啟用 PPPoE，否則 WAN 維持 DHCP |
 | `pppoe_password` | ❌ | *(空白)* | 寬頻密碼；請從儲存庫 secrets 傳入 |
@@ -133,6 +133,7 @@ jobs:
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
+| `carbon` | `luci-theme-carbon luci-i18n-carbon-zh-cn` |
 
 ## 🔧 首次開機設定
 

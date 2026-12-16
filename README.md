@@ -43,7 +43,7 @@ web server and third-party packages.
 | ⚡ **Cached** | A hit in `~/.cache/imagebuilder` skips the download (persist it with `actions/cache`) |
 | 🖥️ **Targets** | `x86-64`, `x86-generic`, `x86-geode`, `x86-legacy`, `rockchip-armv8` |
 | 🌐 **Web server** | `uhttpd` (default, installs `luci`) or `nginx` (installs `luci-nginx`, first-boot nginx config included); selecting QuickFile switches to nginx automatically |
-| 🎨 **LuCI themes** | Six presets — `argon` (default), `vantage`, `aurora`, `design`, `shadcn`, `fluent` — mapped to theme + config packages |
+| 🎨 **LuCI themes** | Seven presets — `argon` (default), `vantage`, `aurora`, `design`, `shadcn`, `fluent`, `carbon` — mapped to theme + config packages |
 | 🔑 **Secrets stay secret** | The root password is embedded only as a SHA-512 hash; PPPoE credentials come from repository secrets |
 | 📦 **Third-party packages** | Imported from the signed [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) and [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) feeds, with the shared signing key pre-installed in the firmware |
 | 🧾 **Traceable** | `/etc/openwrt_build.json` in the firmware records repository, commit, run id, action version, OpenWrt version, profile, theme and build time |
@@ -95,7 +95,7 @@ jobs:
 | `rootfs_partsize` | ❌ | `1024` | Root filesystem partition size in MB. The default keeps images small; raise it when you need more package space |
 | `lan_ip` | ❌ | `192.168.1.1` | Default management IP, written via uci-defaults on first boot |
 | `web_server` | ❌ | `uhttpd` | `uhttpd` (default, installs `luci`) or `nginx` (installs `luci-nginx` + first-boot nginx config) |
-| `theme` | ❌ | `argon` | LuCI theme preset: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`; unset or invalid values fall back to argon |
+| `theme` | ❌ | `argon` | LuCI theme preset: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`; unset or invalid values fall back to argon |
 | `root_password` | ❌ | *(empty)* | Firmware root password; only a SHA-512 hash is embedded. Empty keeps the default empty password |
 | `pppoe_account` | ❌ | *(empty)* | Broadband account; PPPoE is enabled only when both account and password are set, otherwise WAN stays DHCP |
 | `pppoe_password` | ❌ | *(empty)* | Broadband password; pass it from repository secrets |
@@ -134,6 +134,7 @@ Case-insensitive, default `argon`; unset or invalid values fall back to argon.
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
+| `carbon` | `luci-theme-carbon luci-i18n-carbon-zh-cn` |
 
 ## 🔧 First-boot configuration
 

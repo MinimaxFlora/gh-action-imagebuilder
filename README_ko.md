@@ -42,7 +42,7 @@ LAN IP, root 비밀번호, PPPoE, LuCI 테마, 웹 서버, 서드파티 패키�
 | ⚡ **캐시 지원** | `~/.cache/imagebuilder`에 캐시가 있으면 다운로드를 건너뜁니다(`actions/cache`로 유지하세요) |
 | 🖥️ **타깃** | `x86-64`, `x86-generic`, `x86-geode`, `x86-legacy`, `rockchip-armv8` |
 | 🌐 **웹 서버** | `uhttpd`(기본값, `luci` 설치) 또는 `nginx`(`luci-nginx` 설치, 첫 부팅 시 nginx 설정 포함); QuickFile을 선택하면 자동으로 nginx로 전환됩니다 |
-| 🎨 **LuCI 테마** | 6가지 프리셋 — `argon`(기본값), `vantage`, `aurora`, `design`, `shadcn`, `fluent` — 테마 + 설정 패키지로 매핑됩니다 |
+| 🎨 **LuCI 테마** | 7가지 프리셋 — `argon`(기본값), `vantage`, `aurora`, `design`, `shadcn`, `fluent`, `carbon` — 테마 + 설정 패키지로 매핑됩니다 |
 | 🔑 **시크릿 보호** | root 비밀번호는 SHA-512 해시로만 내장되며, PPPoE 자격 증명은 저장소 시크릿에서 가져옵니다 |
 | 📦 **서드파티 패키지** | 서명된 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) 및 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 피드에서 가져오며, 공유 서명 키가 펌웨어에 미리 설치됩니다 |
 | 🧾 **추적 가능** | 펌웨어 내 `/etc/openwrt_build.json`에 저장소, 커밋, run id, 액션 버전, OpenWrt 버전, 프로필, 테마, 빌드 시각이 기록됩니다 |
@@ -94,7 +94,7 @@ jobs:
 | `rootfs_partsize` | ❌ | `1024` | 루트 파일 시스템 파티션 크기(MB). 기본값은 이미지를 작게 유지합니다; 패키지 공간이 더 필요하면 늘리세요 |
 | `lan_ip` | ❌ | `192.168.1.1` | 기본 관리 IP, 첫 부팅 시 uci-defaults를 통해 기록됩니다 |
 | `web_server` | ❌ | `uhttpd` | `uhttpd`(기본값, `luci` 설치) 또는 `nginx`(`luci-nginx` + 첫 부팅 시 nginx 설정 설치) |
-| `theme` | ❌ | `argon` | LuCI 테마 프리셋: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`; 설정하지 않거나 잘못된 값이면 argon으로 대체됩니다 |
+| `theme` | ❌ | `argon` | LuCI 테마 프리셋: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`; 설정하지 않거나 잘못된 값이면 argon으로 대체됩니다 |
 | `root_password` | ❌ | *(비어 있음)* | 펌웨어 root 비밀번호; SHA-512 해시만 내장됩니다. 비워 두면 기본 빈 비밀번호가 유지됩니다 |
 | `pppoe_account` | ❌ | *(비어 있음)* | 브로드밴드 계정; 계정과 비밀번호가 모두 설정된 경우에만 PPPoE가 활성화되며, 그렇지 않으면 WAN은 DHCP로 유지됩니다 |
 | `pppoe_password` | ❌ | *(비어 있음)* | 브로드밴드 비밀번호; 저장소 시크릿에서 전달하세요 |
@@ -133,6 +133,7 @@ jobs:
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
+| `carbon` | `luci-theme-carbon luci-i18n-carbon-zh-cn` |
 
 ## 🔧 첫 부팅 설정
 

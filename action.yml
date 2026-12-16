@@ -67,7 +67,7 @@ inputs:
   theme:
     description: >-
       LuCI theme preset, one of: argon (default) / vantage / aurora /
-      design / shadcn / fluent. Unset or invalid values fall back to argon.
+      design / shadcn / fluent / carbon. Unset or invalid values fall back to argon.
     required: false
     default: 'argon'
 

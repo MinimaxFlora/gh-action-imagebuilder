@@ -42,7 +42,7 @@ LAN IP、root パスワード、PPPoE、LuCI テーマ、Web サーバー、サ�
 | ⚡ **キャッシュ対応** | `~/.cache/imagebuilder` にヒットすればダウンロードをスキップします（`actions/cache` で永続化してください） |
 | 🖥️ **ターゲット** | `x86-64`、`x86-generic`、`x86-geode`、`x86-legacy`、`rockchip-armv8` |
 | 🌐 **Web サーバー** | `uhttpd`（デフォルト、`luci` をインストール）または `nginx`（`luci-nginx` をインストールし、初回起動時の nginx 設定も同梱）；QuickFile を選択すると自動的に nginx に切り替わります |
-| 🎨 **LuCI テーマ** | 6 種類のプリセット — `argon`（デフォルト）、`vantage`、`aurora`、`design`、`shadcn`、`fluent` — テーマ + 設定パッケージに対応付けられます |
+| 🎨 **LuCI テーマ** | 7 種類のプリセット — `argon`（デフォルト）、`vantage`、`aurora`、`design`、`shadcn`、`fluent`、`carbon` — テーマ + 設定パッケージに対応付けられます |
 | 🔑 **シークレットは秘匿** | root パスワードは SHA-512 ハッシュとしてのみ埋め込まれ、PPPoE 認証情報はリポジトリのシークレットから取得します |
 | 📦 **サードパーティパッケージ** | 署名済みの [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) および [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) フィードからインポートされ、共通の署名鍵がファームウェアに事前インストールされます |
 | 🧾 **追跡可能** | ファームウェア内の `/etc/openwrt_build.json` にリポジトリ、コミット、run id、アクションのバージョン、OpenWrt のバージョン、プロファイル、テーマ、ビルド時刻が記録されます |
@@ -94,7 +94,7 @@ jobs:
 | `rootfs_partsize` | ❌ | `1024` | ルートファイルシステムのパーティションサイズ（MB）。デフォルトではイメージを小さく保ちます；パッケージ用スペースがもっと必要な場合は大きくしてください |
 | `lan_ip` | ❌ | `192.168.1.1` | デフォルトの管理 IP。初回起動時に uci-defaults 経由で書き込まれます |
 | `web_server` | ❌ | `uhttpd` | `uhttpd`（デフォルト、`luci` をインストール）または `nginx`（`luci-nginx` + 初回起動時の nginx 設定をインストール） |
-| `theme` | ❌ | `argon` | LuCI テーマプリセット：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent`；未設定または無効な値の場合は argon にフォールバックします |
+| `theme` | ❌ | `argon` | LuCI テーマプリセット：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`；未設定または無効な値の場合は argon にフォールバックします |
 | `root_password` | ❌ | *(空)* | ファームウェアの root パスワード；SHA-512 ハッシュのみが埋め込まれます。空の場合はデフォルトの空パスワードのままです |
 | `pppoe_account` | ❌ | *(空)* | ブロードバンドのアカウント；アカウントとパスワードの両方が設定された場合のみ PPPoE が有効になり、それ以外は WAN は DHCP のままです |
 | `pppoe_password` | ❌ | *(空)* | ブロードバンドのパスワード；リポジトリのシークレットから渡してください |
@@ -134,6 +134,7 @@ jobs:
 | `design` | `luci-theme-design` |
 | `shadcn` | `luci-theme-shadcn` |
 | `fluent` | `luci-theme-fluent luci-i18n-fluent-zh-cn` |
+| `carbon` | `luci-theme-carbon luci-i18n-carbon-zh-cn` |
 
 ## 🔧 初回起動時の設定
 

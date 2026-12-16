@@ -455,6 +455,7 @@ case "${THEME,,}" in
   "design") THEME_PACKAGES="luci-theme-design" ;;
   "shadcn") THEME_PACKAGES="luci-theme-shadcn" ;;
   "fluent") THEME_PACKAGES="luci-theme-fluent luci-i18n-fluent-zh-cn" ;;
+  "carbon") THEME_PACKAGES="luci-theme-carbon luci-i18n-carbon-zh-cn" ;;
   *)        THEME="argon"
             THEME_PACKAGES="luci-theme-argon luci-app-argon-config luci-i18n-argon-config-zh-cn" ;;
 esac
