@@ -392,6 +392,7 @@ pkg_version_of() {
 
 declare -A IMPORTED_PKGS=()
 declare -A IMPORTED_VERSIONS=()
+declare -A IMPORTED_FILES=()
 IMPORTED_COUNT=0
 for feed in "${FEED_REPOS[@]}"; do
   IFS='|' read -r feed_name feed_url _feed_host <<<"${feed}"
@@ -413,6 +414,7 @@ for feed in "${FEED_REPOS[@]}"; do
     cp -f "${f}" "${PKG_DIR_PATH}/"
     IMPORTED_PKGS["${name}"]=1
     IMPORTED_VERSIONS["${name}"]="$(pkg_version_of "${f}")"
+    IMPORTED_FILES["${name}"]="${f##*/}"
     count=$((count + 1))
   done
   shopt -u nullglob
@@ -501,14 +503,24 @@ PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 # （如 25.12 官方 luci-app-adguardhome 26.x > package 源 1.1.2），
 # 必须把这些包锁定到两源导入的版本，ImageBuilder 官方也用 name=version 锁定
 PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn)
+# 锁定项必须放列表末尾：ImageBuilder Makefile 的 FormatPackages 不重置
+# pkg_ver，带 =version 的包后面所有包都会被误加同一版本约束
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
     PACKAGES=" ${PACKAGES} "
     if [[ "${PACKAGES}" == *" ${prefer} "* ]]; then
-      PACKAGES="${PACKAGES// ${prefer} / ${prefer}=${IMPORTED_VERSIONS[${prefer}]} }"
+      PACKAGES="${PACKAGES// ${prefer} / }"
+      PACKAGES="$(echo "${PACKAGES}" | xargs)"
+      if [[ "${PKG_FORMAT}" == "apk" ]]; then
+        PACKAGES="${PACKAGES} ${prefer}=${IMPORTED_VERSIONS[${prefer}]}"
+      else
+        # opkg 不支持 name=version，直接装两源导入的 ipk 文件
+        PACKAGES="${PACKAGES} packages/${IMPORTED_FILES[${prefer}]}"
+      fi
       log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先两源版本）"
+    else
+      PACKAGES="$(echo "${PACKAGES}" | xargs)"
     fi
-    PACKAGES="$(echo "${PACKAGES}" | xargs)"
   fi
 done
 log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
