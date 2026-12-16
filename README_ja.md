@@ -145,7 +145,7 @@ jobs:
 - root パスワードのハッシュ（任意）
 - PPPoE ダイヤルアップ（任意）
 - nginx の設定（`web_server: nginx` の場合）
-- ttyd / dropbear にすべてのインターフェースからアクセス可能
+- ttyd / dropbear にすべてのインターフェースからアクセス可能。ttyd メニューはシステム配下（order 50）
 - ZeroWrt のシステム識別情報（`openwrt_release` / `os-release`）、ホスト名 `ZeroWrt`
 - LuCI 診断先 `www.qq.com`、タイムゾーン `Asia/Shanghai` と中国 NTP サーバー、
   コンソール/cron ログレベル、ファイアウォールのフローオフロード

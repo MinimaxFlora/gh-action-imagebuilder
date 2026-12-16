@@ -110,7 +110,7 @@ jobs:
           grep -q "\"arch\": \"x86-64\"" build.json || { echo "::error::build.json arch 不对"; exit 1; }
           # 首启默认：诊断目标、时区/NTP、日志级别、腾讯镜像、flow offloading
           custom=$(tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh)
-          for want in "www.qq.com" "Asia/Shanghai" "ntp.tencent.com" "conloglevel='1'" "cronloglevel='9'" "mirrors.cloud.tencent.com/openwrt" "flow_offloading='1'"; do
+          for want in "www.qq.com" "Asia/Shanghai" "ntp.tencent.com" "conloglevel='1'" "cronloglevel='9'" "mirrors.cloud.tencent.com/openwrt" "flow_offloading='1'" "admin/system/ttyd" '"order": 50'; do
             grep -qF "$want" <<<"$custom" || { echo "::error::99-custom.sh 缺 $want"; exit 1; }
           done
           echo "FILES 注入断言通过"

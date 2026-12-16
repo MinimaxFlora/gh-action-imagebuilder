@@ -144,7 +144,7 @@ jobs:
 - root 비밀번호 해시(선택 사항)
 - PPPoE 다이얼업(선택 사항)
 - nginx 설정(`web_server: nginx`인 경우)
-- ttyd / dropbear에 모든 인터페이스에서 접근 가능
+- ttyd / dropbear에 모든 인터페이스에서 접근 가능; ttyd 메뉴는 시스템 아래(order 50)
 - ZeroWrt 시스템 식별 정보(`openwrt_release` / `os-release`), 호스트 이름 `ZeroWrt`
 - LuCI 진단 대상 `www.qq.com`, 시간대 `Asia/Shanghai`와 중국 NTP 서버,
   콘솔/cron 로그 레벨, 방화벽 플로우 오프로딩

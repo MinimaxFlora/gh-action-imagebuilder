@@ -144,7 +144,7 @@ jobs:
 - root 密碼雜湊（選填）
 - PPPoE 撥號（選填）
 - nginx 設定（當 `web_server: nginx` 時）
-- ttyd / dropbear 可從所有介面存取
+- ttyd / dropbear 可從所有介面存取；ttyd 選單移至系統下（order 50）
 - ZeroWrt 系統識別資訊（`openwrt_release` / `os-release`），主機名稱 `ZeroWrt`
 - LuCI 診斷目標 `www.qq.com`、時區 `Asia/Shanghai` 與中國 NTP 伺服器、
   主控台/cron 日誌等級、防火牆 flow offloading

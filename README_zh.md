@@ -181,7 +181,7 @@ service nginx restart
 - root 密码（可选，写入构建期生成的 SHA-512 哈希）
 - PPPoE 拨号（可选）
 - nginx 配置（可选，web_server=nginx 时）
-- 所有网口可访问网页终端 / SSH（`ttyd` / `dropbear`）
+- 所有网口可访问网页终端 / SSH（`ttyd` / `dropbear`），ttyd 菜单移到系统下（order 50）
 - ZeroWrt 系统标识（openwrt_release / os-release）
 - 主机名 `ZeroWrt`
 - LuCI 诊断目标 `www.qq.com`、时区 `Asia/Shanghai` 与国内 NTP、控制台/cron 日志级别、防火墙 flow offloading

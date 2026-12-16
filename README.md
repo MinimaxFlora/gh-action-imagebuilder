@@ -145,7 +145,7 @@ placeholder substitution, executed once on first boot:
 - Root password hash (optional)
 - PPPoE dial-up (optional)
 - nginx configuration (when `web_server: nginx`)
-- ttyd / dropbear reachable from every interface
+- ttyd / dropbear reachable from every interface; ttyd menu moved under System (order 50)
 - ZeroWrt system identity (`openwrt_release` / `os-release`), hostname `ZeroWrt`
 - LuCI diagnostics target `www.qq.com`, timezone `Asia/Shanghai` with CN NTP
   servers, console/cron log levels, firewall flow offloading

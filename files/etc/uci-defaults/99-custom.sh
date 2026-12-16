@@ -13,6 +13,8 @@ __NGINX_BLOCK__
 uci commit network
 
 uci delete ttyd.@ttyd[0].interface 2>/dev/null || true
+sed -i 's|admin/services/ttyd|admin/system/ttyd|g' /usr/share/luci/menu.d/luci-app-ttyd.json
+sed -i 's/"order": 1,/"order": 50,/' /usr/share/luci/menu.d/luci-app-ttyd.json
 uci set dropbear.@dropbear[0].Interface='' 2>/dev/null || true
 uci commit 2>/dev/null || true
 
