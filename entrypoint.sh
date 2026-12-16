@@ -221,7 +221,7 @@ fi
 echo -e "${C_CYAN}>>${C_RESET} sha256 校验通过 (${TARBALL})"
 
 echo -e "${C_CYAN}>>${C_RESET} 解压 ImageBuilder..."
-tar --zstd -xf "${IB_DIR}/imagebuilder.tar.zst" -C "${IB_DIR}"
+tar --no-same-owner --zstd -xf "${IB_DIR}/imagebuilder.tar.zst" -C "${IB_DIR}"
 rm -f "${IB_DIR}/imagebuilder.tar.zst"
 
 IB_ROOT="$(find "${IB_DIR}" -maxdepth 1 -type d -name 'openwrt-imagebuilder-*' | head -1)"
@@ -230,6 +230,25 @@ if [[ -z "${IB_ROOT}" ]]; then
   exit 1
 fi
 echo -e "${C_CYAN}>>${C_RESET} ImageBuilder 目录: ${IB_ROOT}"
+
+# 25.12 ImageBuilder 的 GetABISuffix 用 awk -F= 取 $2，tags 同时含
+# openwrt:abiversion=<v> 与 openwrt:section=<s> 时会拼出 "openwrt:section"
+# 这个不存在的包名（如 libustream-openssl），apk 直接报 unable to select。
+# 只提取 abiversion 的值，修掉该解析 bug（24.x 无此函数，替换不到也不报错）。
+if [[ "${PKG_FORMAT}" == "apk" ]]; then
+  python3 - "${IB_ROOT}/Makefile" <<'PYEOF'
+import sys
+path = sys.argv[1]
+content = open(path, encoding='utf-8').read()
+old = "grep openwrt:abiversion | awk -F= '{print $$2; exit}'"
+new = "grep -o 'openwrt:abiversion=[^ ]*' | head -1 | cut -d= -f2"
+if old in content:
+    open(path, 'w', encoding='utf-8').write(content.replace(old, new))
+    print('已修补 ImageBuilder GetABISuffix 解析')
+else:
+    print('::warning::未找到 GetABISuffix 旧解析，跳过修补（上游可能已修复）')
+PYEOF
+fi
 
 # 第三方软件包目录必须 = ImageBuilder 的 PACKAGE_DIR（${IB_ROOT}/packages）；
 # 放到 IB_ROOT 的兄弟目录时 make image 读不到，apk/opkg 会报 unable to select。
