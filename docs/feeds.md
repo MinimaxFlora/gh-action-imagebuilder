@@ -55,13 +55,11 @@ package must shadow an official one.
 - 25.x: two `.../openwrt-25.12/<arch>/packages.adb` lines in
   `/etc/apk/repositories.d/customfeeds.list`, verified with `key-build.pem`.
 
-Kernel modules (`kmod-tcp-bbr3`, in the default package list) publish as
-plain unsigned files under the package feed's `kmod/` subfolder — no index,
-no feed line — because they are locked to the exact kernel hash of each
-series/arch SDK they were built against. The entrypoint imports both the
-feed root and `kmod/` into the ImageBuilder `packages/` directory, so the
-module is baked into the firmware and can also be installed directly by
-file on a matching kernel.
+Kernel modules such as `kmod-tcp-bbr3` publish in the package feed's arch
+directory, signed and indexed like every other package. They are not in the
+default package list: callers opt in via `packages:` (e.g. x86 firmware
+adds `-kmod-tcp-bbr kmod-tcp-bbr3`), and installation still requires the
+firmware kernel hash to match the exact-release SDK they were built against.
 
 ## Adding a theme preset
 

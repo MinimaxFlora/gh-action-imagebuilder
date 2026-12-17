@@ -417,8 +417,7 @@ for feed in "${FEED_REPOS[@]}"; do
   fi
   count=0
   shopt -s nullglob
-  # Kernel modules publish as plain files under kmod/ (kernel-hash locked, unsigned); import both levels
-  for f in "${src_dir}"/*."${PKG_FORMAT}" "${src_dir}"/kmod/*."${PKG_FORMAT}"; do
+  for f in "${src_dir}"/*."${PKG_FORMAT}"; do
     name="$(pkg_name_of "${f}")"
     [[ -n "${IMPORTED_PKGS[${name}]:-}" ]] && continue
     cp -f "${f}" "${PKG_DIR_PATH}/"
@@ -448,8 +447,6 @@ DEFAULT_PACKAGES=(
   "kmod-inet-diag"
   "kmod-nft-tproxy"
   "kmod-nft-socket"
-  "-kmod-tcp-bbr"
-  "kmod-tcp-bbr3"
   "luci-app-ttyd"
   "luci-i18n-ttyd-zh-cn"
   "luci-i18n-base-zh-cn"

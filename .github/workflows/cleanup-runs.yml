@@ -28,7 +28,7 @@ concurrency:
 jobs:
   cleanup:
     name: Delete old workflow runs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       GH_TOKEN: ${{ github.token }}
       RETAIN_DAYS: ${{ inputs.retain_days || '30' }}
