@@ -440,6 +440,8 @@ log_step "packages/ 内容: ${#PKG_FILES[@]} 个 ${EXPECTED_EXT}"
 
 DEFAULT_PACKAGES=(
   "-dnsmasq"
+  "-luci-app-attendedsysupgrade"
+  "-attendedsysupgrade-common"
   "dnsmasq-full"
   "luci-compat"
   "ip-full"
