@@ -90,7 +90,7 @@ jobs:
             echo "::error::装了官方 adguardhome，应锁定 package 源版本"; grep -i adguard "$m"; exit 1
           fi
           # Docker stack must come from the docker feed, not the official same-name packages
-          for spec in "docker 29.10.2" "dockerd 29.10.2" "containerd 2.4.3" "runc 1.5.3"; do
+          for spec in "docker - 29.10.2" "dockerd - 29.10.2" "containerd - 2.4.3" "runc - 1.5.3"; do
             grep -q "^${spec}" "$m" || { echo "::error::manifest 中 $spec 不是 docker 源版本"; grep -iE '^(docker|dockerd|containerd|runc) ' "$m"; exit 1; }
           done
           echo "包列表断言通过（$(wc -l < "$m") 行 manifest）"
