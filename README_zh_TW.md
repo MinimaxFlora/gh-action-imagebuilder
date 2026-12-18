@@ -96,7 +96,7 @@ jobs:
 | `web_server` | ❌ | `uhttpd` | `uhttpd`（預設，安裝 `luci`）或 `nginx`（安裝 `luci-nginx` + 首次開機 nginx 設定） |
 | `theme` | ❌ | `argon` | LuCI 主題預設：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`；未設定或值無效時退回 argon |
 | `root_password` | ❌ | *(空白)* | 韌體 root 密碼；僅內嵌 SHA-512 雜湊。留空則維持預設的空密碼 |
-| `pppoe_account` | ❌ | *(空白)* | 寬頻帳號；僅在帳號與密碼都設定時才啟用 PPPoE，否則 WAN 維持 DHCP |
+| `pppoe_account` | ❌ | *(空白)* | 寬頻帳號；僅在帳號與密碼都設定時才啟用 PPPoE，否則 WAN 維持 DHCP；`packages` 明確包含的 `ppp` 相關套件會保留 |
 | `pppoe_password` | ❌ | *(空白)* | 寬頻密碼；請從儲存庫 secrets 傳入 |
 | `packages` | ❌ | *(空白)* | 額外套件，**以空格分隔** |
 

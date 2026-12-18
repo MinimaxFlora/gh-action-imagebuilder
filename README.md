@@ -97,7 +97,7 @@ jobs:
 | `web_server` | ❌ | `uhttpd` | `uhttpd` (default, installs `luci`) or `nginx` (installs `luci-nginx` + first-boot nginx config) |
 | `theme` | ❌ | `argon` | LuCI theme preset: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`; unset or invalid values fall back to argon |
 | `root_password` | ❌ | *(empty)* | Firmware root password; only a SHA-512 hash is embedded. Empty keeps the default empty password |
-| `pppoe_account` | ❌ | *(empty)* | Broadband account; PPPoE is enabled only when both account and password are set, otherwise WAN stays DHCP |
+| `pppoe_account` | ❌ | *(empty)* | Broadband account; PPPoE is enabled only when both account and password are set, otherwise WAN stays DHCP; explicit `ppp` packages in `packages` are kept regardless |
 | `pppoe_password` | ❌ | *(empty)* | Broadband password; pass it from repository secrets |
 | `packages` | ❌ | *(empty)* | Extra packages, **space separated** |
 

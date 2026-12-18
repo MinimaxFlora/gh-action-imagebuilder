@@ -96,7 +96,7 @@ jobs:
 | `web_server` | ❌ | `uhttpd` | `uhttpd`(기본값, `luci` 설치) 또는 `nginx`(`luci-nginx` + 첫 부팅 시 nginx 설정 설치) |
 | `theme` | ❌ | `argon` | LuCI 테마 프리셋: `argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`; 설정하지 않거나 잘못된 값이면 argon으로 대체됩니다 |
 | `root_password` | ❌ | *(비어 있음)* | 펌웨어 root 비밀번호; SHA-512 해시만 내장됩니다. 비워 두면 기본 빈 비밀번호가 유지됩니다 |
-| `pppoe_account` | ❌ | *(비어 있음)* | 브로드밴드 계정; 계정과 비밀번호가 모두 설정된 경우에만 PPPoE가 활성화되며, 그렇지 않으면 WAN은 DHCP로 유지됩니다 |
+| `pppoe_account` | ❌ | *(비어 있음)* | 브로드밴드 계정; 계정과 비밀번호가 모두 설정된 경우에만 PPPoE가 활성화되며, 그렇지 않으면 WAN은 DHCP로 유지됩니다; `packages`에 명시한 `ppp` 관련 패키지는 유지됩니다 |
 | `pppoe_password` | ❌ | *(비어 있음)* | 브로드밴드 비밀번호; 저장소 시크릿에서 전달하세요 |
 | `packages` | ❌ | *(비어 있음)* | 추가 패키지, **공백으로 구분** |
 

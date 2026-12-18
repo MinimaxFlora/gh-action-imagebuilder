@@ -96,7 +96,7 @@ jobs:
 | `web_server` | ❌ | `uhttpd` | `uhttpd`（デフォルト、`luci` をインストール）または `nginx`（`luci-nginx` + 初回起動時の nginx 設定をインストール） |
 | `theme` | ❌ | `argon` | LuCI テーマプリセット：`argon` / `vantage` / `aurora` / `design` / `shadcn` / `fluent` / `carbon`；未設定または無効な値の場合は argon にフォールバックします |
 | `root_password` | ❌ | *(空)* | ファームウェアの root パスワード；SHA-512 ハッシュのみが埋め込まれます。空の場合はデフォルトの空パスワードのままです |
-| `pppoe_account` | ❌ | *(空)* | ブロードバンドのアカウント；アカウントとパスワードの両方が設定された場合のみ PPPoE が有効になり、それ以外は WAN は DHCP のままです |
+| `pppoe_account` | ❌ | *(空)* | ブロードバンドのアカウント；アカウントとパスワードの両方が設定された場合のみ PPPoE が有効になり、それ以外は WAN は DHCP のままです；`packages` に明示した `ppp` 関連パッケージは保持されます |
 | `pppoe_password` | ❌ | *(空)* | ブロードバンドのパスワード；リポジトリのシークレットから渡してください |
 | `packages` | ❌ | *(空)* | 追加パッケージ、**スペース区切り** |
 

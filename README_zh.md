@@ -48,7 +48,7 @@ OpenWrt 固件。自动检测 24.x / 25.x 最新稳定版，支持 Web 服务器
   默认 `argon`，自动映射主题包 + 对应的 config 应用
 - 🌐 **默认管理 IP** — 通过 `uci-defaults` 在首次启动自动写入
 - 🔑 **root 密码** — 构建时算成 SHA-512 哈希，**镜像内不留明文**（首启写入 `/etc/shadow`）
-- 🔌 **PPPoE** — 从 secrets 读取账号密码自动配置拨号；不填则 WAN 保持 DHCP（并自动去掉 `ppp`）
+- 🔌 **PPPoE** — 从 secrets 读取账号密码自动配置拨号；不填则 WAN 保持 DHCP（并自动去掉 `ppp`，`packages` 显式包含 `ppp` 相关包时保留）
 - 🖥️ **ZeroWrt 系统标识** — `DISTRIB_DESCRIPTION=ZeroWrt-<OpenWrt 版本>`、
   `DISTRIB_REVISION=By MinimaxFlora`，主机名设为 `ZeroWrt`
 - 🧾 **可追溯** — 固件内 `/etc/openwrt_build.json` 记录仓库、commit、run id、action 版本、

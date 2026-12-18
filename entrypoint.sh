@@ -465,8 +465,10 @@ else
   DEFAULT_PACKAGES+=("-libustream-mbedtls" "libustream-openssl")
 fi
 
-# Drop ppp when not dialing to save space
-if [[ -z "${PPPOE_ACCOUNT}" || -z "${PPPOE_PASSWORD}" ]]; then
+# ImageBuilder removal entries win over explicit packages regardless of
+# order, so only drop ppp when the caller did not ask for it.
+if [[ -z "${PPPOE_ACCOUNT}" || -z "${PPPOE_PASSWORD}" ]] &&
+  [[ ! " ${USER_PACKAGES} " =~ [[:space:]](ppp|ppp-mod-pppoe|luci-proto-ppp)(=[^[:space:]]*)?[[:space:]] ]]; then
   DEFAULT_PACKAGES+=("-ppp" "-ppp-mod-pppoe")
 fi
 
