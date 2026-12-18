@@ -9,7 +9,7 @@ overview, the build chain and all hard constraints in the shortest form.
 | [`ai-quickstart.md`](ai-quickstart.md) | 5-minute entry point for AI tools / newcomers: structure, flow, constraints, common pitfalls |
 | [`architecture.md`](architecture.md) | Step-by-step breakdown of the build pipeline, what each file does, how the overlay is assembled |
 | [`build.md`](build.md) | All inputs / outputs, local and CI verification, self-test coverage |
-| [`feeds.md`](feeds.md) | The two self-hosted package feeds (helloworld + package), signing keys, firmware-side feed config |
+| [`feeds.md`](feeds.md) | The three self-hosted package feeds (helloworld + package + docker), signing keys, firmware-side feed config |
 | [`troubleshooting.md`](troubleshooting.md) | Known failure modes and conclusions (apk hard failures, `GetABISuffix`, `PACKAGE_DIR`, `mkndx`...) |
 | [`release.md`](release.md) | Versioning, tag/release flow, release-notes template, breaking-change policy |
 

@@ -10,11 +10,11 @@ The full documentation set lives in [`docs/`](docs/README.md), structured like
 - Inputs/outputs in `action.yml` are a public contract for downstream workflows.
   Do not rename them or change defaults silently; a breaking change needs a major
   version bump and a release note (see [`docs/release.md`](docs/release.md)).
-- Third-party packages come from the two self-hosted feeds
-  (`openwrt_helloworld` + `openwrt_package`, `opkg` branches). Fix package
+- Third-party packages come from the three self-hosted feeds
+  (`openwrt_helloworld` + `openwrt_package` + `openwrt_docker`, `opkg` branches). Fix package
   problems in those repositories, not by vendoring packages here.
-- Feed domains (`opkg.tatalvpai.vip`, `package.tatalvpai.vip`) and the signing
-  public keys in `key/` must stay in sync; both feeds share one key pair.
+- Feed domains (`opkg.tatalvpai.vip`, `package.tatalvpai.vip`, `docker.tatalvpai.vip`) and the signing
+  public keys in `key/` must stay in sync; all feeds share one key pair.
 - Secrets (PPPoE, root password) only ever appear as hashes or GitHub secrets.
   Never put plaintext credentials in the image, logs, issues or commits.
 - Comments follow Clean Code: explain *why*, not *what*; no section-banner or

@@ -151,7 +151,7 @@ placeholder substitution, executed once on first boot:
   servers, console/cron log levels, firewall flow offloading
 - zram sized to a quarter of RAM with `lz4` when `zram_size_mb` exists
 - Official feed switched to the Tencent mirror (`mirrors.cloud.tencent.com/openwrt`)
-- helloworld + package feed URLs, written idempotently
+- helloworld + package + docker feed URLs, written idempotently
 
 ## 📦 Third-party packages
 
@@ -160,6 +160,7 @@ Packages come from two signed feeds with a unified layout; each repository's
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
+- [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) → `https://docker.tatalvpai.vip`
 
 ```
 opkg branch
@@ -195,7 +196,7 @@ The firmware also ships the feeds' shared **signing public key**
 3. Extract the ImageBuilder
 4. Write `files/`: `/etc/banner`, `/etc/openwrt_build.json`, the generated
    `99-custom.sh`, and the feed signing public key
-5. Sparse-clone the `openwrt-<version>/<arch>` directories from both feeds' `opkg` branches
+5. Sparse-clone the `openwrt-<version>/<arch>` directories from all feeds' `opkg` branches
 6. Import the `.ipk` / `.apk` packages flat into `packages/`, deduplicated by name
 7. On 25.x, generate the `packages.adb` index manually and disable build-time signature
    checks (upstream issue #23154); failure aborts the build
@@ -227,7 +228,7 @@ release of their series automatically, and both are covered by the self-test.
 **The build failed with "unable to select packages" — why?**
 A package name in the final list does not exist for that version/architecture. The
 error summary at the end of the log lists the suspicious names; check them against
-the two feeds and the official repository for your series.
+the three feeds and the official repository for your series.
 
 **Can I keep the ImageBuilder download between runs?**
 Yes — cache `~/.cache/imagebuilder` with `actions/cache`; a cache hit skips the

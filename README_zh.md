@@ -22,7 +22,7 @@
 <p align="center">
   <a href="#-使用"><strong>快速开始</strong></a> ·
   <a href="#-输入参数"><strong>输入参数</strong></a> ·
-  <a href="#-第三方插件helloworld--package-两源"><strong>软件源</strong></a> ·
+  <a href="#-第三方插件helloworld--package--docker-三源"><strong>软件源</strong></a> ·
   <a href="https://github.com/MinimaxFlora/gh-action-imagebuilder/releases"><strong>Releases</strong></a>
 </p>
 
@@ -56,8 +56,8 @@ OpenWrt 固件。自动检测 24.x / 25.x 最新稳定版，支持 Web 服务器
 - 🎨 **彩色 SSH 登录横幅** — 内置 SSRIP 彩色 banner（`files/etc/banner`，
   参考 immortalwrt-mt798x 原版），SSH 登录即显示
 - 📦 **第三方插件** — 从 [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld)
-  与 [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 两源自动导入：
-  直接 sparse 克隆两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录（24.x → `.ipk`，
+  、[openwrt_package](https://github.com/MinimaxFlora/openwrt_package) 与 [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) 三源自动导入：
+  直接 sparse 克隆三仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录（24.x → `.ipk`，
   25.x → `.apk`），重叠包按包名去重
 - 🎨 **美化构建输出** — 彩色 ANSI banner + 构建参数面板 + 失败时的可疑包名汇总
 
@@ -187,14 +187,15 @@ service nginx restart
 - LuCI 诊断目标 `www.qq.com`、时区 `Asia/Shanghai` 与国内 NTP、控制台/cron 日志级别、防火墙 flow offloading
 - 存在 `zram_size_mb` 时，zram 设为内存的 1/4、算法 `lz4`
 - 官方源换腾讯镜像（`mirrors.cloud.tencent.com/openwrt`）
-- 写入 helloworld + package 两源插件源（**幂等**，重复执行不会重复追加）
+- 写入 helloworld + package + docker 三源插件源（**幂等**，重复执行不会重复追加）
 
-## 📦 第三方插件（helloworld + package 两源）
+## 📦 第三方插件（helloworld + package + docker 三源）
 
 插件来自两个签名软件源，两仓结构统一，`opkg` 分支按版本 + 架构组织：
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
+- [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) → `https://docker.tatalvpai.vip`
 
 ```
 opkg 分支
@@ -204,7 +205,7 @@ opkg 分支
 ```
 
 构建时 sparse 克隆两仓 `opkg` 分支中与目标版本/架构匹配的目录，`.ipk` / `.apk`
-平铺导入 ImageBuilder `packages/`；两源重叠包（`v2ray-geoip` / `v2ray-geosite`）
+平铺导入 ImageBuilder `packages/`；三源重叠包（`v2ray-geoip` / `v2ray-geosite`）
 按包名去重，helloworld 优先。
 
 | 架构（arch 参数） | 导入目录 |
@@ -212,10 +213,10 @@ opkg 分支
 | `x86-64` 等 x86 系 | `openwrt-<版本>/x86_64/` |
 | `rockchip-armv8` | `openwrt-<版本>/aarch64_generic/` |
 
-固件里同时预置两源共用的**签名公钥**（24.x → `/etc/opkg/keys`，25.x → `/etc/apk/keys`），
-首启写入两个源地址，开箱即可直接 `opkg install` / `apk add` 源里的插件。
+固件里同时预置三源共用的**签名公钥**（24.x → `/etc/opkg/keys`，25.x → `/etc/apk/keys`），
+首启写入三个源地址，开箱即可直接 `opkg install` / `apk add` 源里的插件。
 
-> 注：两源当前不产出 `autocore-x86` / `autocore-arm`，导入包里存在时才自动加入默认包列表，
+> 注：三源当前不产出 `autocore-x86` / `autocore-arm`，导入包里存在时才自动加入默认包列表，
 > 不存在则跳过（避免 25.x apk 缺包硬失败）。
 
 ## 🛠 工作原理
@@ -227,8 +228,8 @@ opkg 分支
 3. 解压 ImageBuilder
 4. 写入 `files/`：`/etc/banner`、`/etc/openwrt_build.json`、按包格式生成 `99-custom.sh`、
    预置签名公钥
-5. sparse 克隆 helloworld + package 两仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录
-6. 把两源 `.ipk` / `.apk` 包平铺导入 `packages/`，重叠包按包名去重
+5. sparse 克隆 helloworld + package + docker 三仓 `opkg` 分支的 `openwrt-<版本>/<架构>` 目录
+6. 把三源 `.ipk` / `.apk` 包平铺导入 `packages/`，重叠包按包名去重
 7. 25.x 手动生成 `packages.adb` 索引并关闭构建期签名校验（官方 issue #23154），失败即中断
 8. 组装软件包列表：共有包 + 版本专属包（apk / opkg 各一套）+ Web 服务器 + 主题 + 用户包，去重后使用
 9. `make image PROFILE=... PACKAGES=... FILES=... ROOTFS_PARTSIZE=...`，
@@ -255,7 +256,7 @@ opkg 分支
 
 **构建报 "unable to select packages" 是为什么？**
 最终包列表里有该版本/架构不存在的包名。日志末尾的错误汇总会列出可疑包名，
-对照两源与官方仓库核对即可。
+对照三源与官方仓库核对即可。
 
 **ImageBuilder 下载能缓存吗？**
 可以，用 `actions/cache` 缓存 `~/.cache/imagebuilder`，命中后跳过约 40MB 下载。

@@ -13,7 +13,7 @@ from `downloads.openwrt.org`. No Docker, no full source compile.
   the latest stable release, an exact version like `24.10.8` is also accepted.
 - Targets: x86 family (`x86-64`, `x86-generic`, `x86-geode`, `x86-legacy`) and
   `rockchip-armv8`.
-- Third-party packages are imported from two self-hosted feeds
+- Third-party packages are imported from three self-hosted feeds
   (`MinimaxFlora/openwrt_helloworld` + `MinimaxFlora/openwrt_package`), see
   [`feeds.md`](feeds.md).
 
@@ -25,7 +25,7 @@ resolve version (.versions.json, directory listing fallback)
 → extract (tar --no-same-owner)
 → 25.x: patch ImageBuilder Makefile GetABISuffix parsing bug
 → write files/ overlay (build.json, 99-custom.sh, banner, signing public keys)
-→ sparse-clone helloworld + package opkg branches (openwrt-<major.minor>/<arch>)
+→ sparse-clone helloworld + package + docker opkg branches (openwrt-<major.minor>/<arch>)
   → import .ipk/.apk into packages/, dedupe by package name (helloworld wins)
 → assemble package list (defaults + series diffs + web_server + theme + user
   packages, order-preserving dedupe; quickfile forces nginx; autocore only
@@ -125,5 +125,5 @@ artifacts, manifest, rootfs overlay and no leftover placeholders.
 | Package missing / wrong version in a feed | `openwrt_helloworld` or `openwrt_package` |
 | Package exists but is not selected | here (`entrypoint.sh` package list) |
 | Theme preset incomplete | here (preset table) + feed repo if the package itself is missing |
-| Feed signature verification fails on device | key sync across `key/`, both feeds, firmware template |
+| Feed signature verification fails on device | key sync across `key/`, all feeds, firmware template |
 | ImageBuilder upstream bug | patch in `entrypoint.sh` with a why-comment + troubleshooting entry |

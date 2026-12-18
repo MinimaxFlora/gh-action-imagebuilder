@@ -150,7 +150,7 @@ jobs:
   主控台/cron 日誌等級、防火牆 flow offloading
 - 存在 `zram_size_mb` 時，zram 設為記憶體的 1/4、演算法 `lz4`
 - 官方套件來源切換為騰訊鏡像（`mirrors.cloud.tencent.com/openwrt`）
-- 以冪等方式寫入 helloworld + package 套件來源 URL
+- 以冪等方式寫入 helloworld + package + docker 套件來源 URL
 
 ## 📦 第三方套件
 
@@ -159,6 +159,7 @@ jobs:
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
+- [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) → `https://docker.tatalvpai.vip`
 
 ```
 opkg branch

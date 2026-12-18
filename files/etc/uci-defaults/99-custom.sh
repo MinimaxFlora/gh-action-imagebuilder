@@ -73,13 +73,13 @@ done
 # Network may not be up on first boot; write feed config only, do not run update
 if command -v apk >/dev/null 2>&1; then
   mkdir -p /etc/apk/repositories.d
-  for host in https://opkg.tatalvpai.vip https://package.tatalvpai.vip; do
+  for host in https://opkg.tatalvpai.vip https://package.tatalvpai.vip https://docker.tatalvpai.vip; do
     FEED="$host/__FEED_DIR__/packages.adb"
     grep -qxF "$FEED" /etc/apk/repositories.d/customfeeds.list 2>/dev/null \
       || echo "$FEED" >> /etc/apk/repositories.d/customfeeds.list
   done
 elif command -v opkg >/dev/null 2>&1; then
-  for pair in "helloworld https://opkg.tatalvpai.vip" "package https://package.tatalvpai.vip"; do
+  for pair in "helloworld https://opkg.tatalvpai.vip" "package https://package.tatalvpai.vip" "docker https://docker.tatalvpai.vip"; do
     set -- $pair
     FEED="$2/__FEED_DIR__"
     grep -qF "$FEED" /etc/opkg/customfeeds.conf 2>/dev/null \

@@ -50,10 +50,11 @@ ROOT_PASSWORD="${INPUT_ROOT_PASSWORD:-}"
 USER_PACKAGES="${INPUT_PACKAGES:-}"
 WEB_SERVER="${INPUT_WEB_SERVER:-uhttpd}"
 THEME="${INPUT_THEME:-argon}"
-# Both feeds share one signing key (pre-installed from key/); feed domains are written into the firmware
+# All feeds share one signing key (pre-installed from key/); feed domains are written into the firmware
 FEED_REPOS=(
   "openwrt_helloworld|https://github.com/MinimaxFlora/openwrt_helloworld.git|https://opkg.tatalvpai.vip"
   "openwrt_package|https://github.com/MinimaxFlora/openwrt_package.git|https://package.tatalvpai.vip"
+  "openwrt_docker|https://github.com/MinimaxFlora/openwrt_docker.git|https://docker.tatalvpai.vip"
 )
 
 WORKSPACE="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
@@ -150,7 +151,7 @@ else
   PKG_FORMAT="ipk"
 fi
 FEED_DIR="openwrt-${VERSION%.*}/${FEED_FOLDER}"
-log_step "第三方包格式 .${PKG_FORMAT} · 两源 opkg 分支目录 ${FEED_DIR}"
+log_step "第三方包格式 .${PKG_FORMAT} · 三源 opkg 分支目录 ${FEED_DIR}"
 
 log_section "下载 ImageBuilder"
 # Cache hits skip the download; official sha256 is verified and a corrupt cache is re-downloaded once
@@ -363,8 +364,8 @@ log_ok "已写入构建信息 /etc/openwrt_build.json 与登录横幅 /etc/banne
 [[ -n "${ROOT_PASSWORD}" ]] && log_ok "已写入 root 密码哈希（首次启动生效）"
 true
 
-log_section "第三方软件包（helloworld + package 两源）"
-# Sparse-clone both feeds' opkg branches; dedupe by package name, helloworld wins
+log_section "第三方软件包（helloworld + package + docker 三源）"
+# Sparse-clone all feeds' opkg branches; dedupe by package name, helloworld wins
 clone_feed() {
   local url="$1" dest="$2" folder="$3"
   rm -rf "${dest}"
@@ -503,7 +504,7 @@ if [[ -n "${AUTOCORE_PACKAGE}" && -n "${IMPORTED_PKGS[${AUTOCORE_PACKAGE}]:-}" ]
   DEFAULT_PACKAGES+=( "${AUTOCORE_PACKAGE}" )
   log_ok "已添加硬件信息包: ${AUTOCORE_PACKAGE}"
 elif [[ -n "${AUTOCORE_PACKAGE}" ]]; then
-  log_warn "两源无 ${AUTOCORE_PACKAGE} 包，跳过硬件信息包"
+  log_warn "三源无 ${AUTOCORE_PACKAGE} 包，跳过硬件信息包"
 fi
 
 PACKAGES="${DEFAULT_PACKAGES[*]}"
@@ -515,7 +516,7 @@ PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 # apk/opkg pick the highest version across repositories, so a newer official
 # package shadows the feed copy (e.g. official luci-app-adguardhome 26.x on 25.12
 # vs 1.1.2 in the package feed); pin these to the imported feed version via name=version
-PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn)
+PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn docker dockerd containerd runc luci-app-dockerman luci-i18n-dockerman-zh-cn)
 # Pins go last as a second guard: FormatPackages in the ImageBuilder Makefile
 # does not reset pkg_ver, so later packages would inherit the constraint
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
@@ -530,7 +531,7 @@ for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
         # opkg has no name=version syntax, install the imported ipk file directly
         PACKAGES="${PACKAGES} packages/${IMPORTED_FILES[${prefer}]}"
       fi
-      log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先两源版本）"
+      log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先自有源版本）"
     else
       PACKAGES="$(echo "${PACKAGES}" | xargs)"
     fi

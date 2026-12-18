@@ -150,7 +150,7 @@ jobs:
   콘솔/cron 로그 레벨, 방화벽 플로우 오프로딩
 - `zram_size_mb`가 있으면 zram을 RAM의 1/4, `lz4`로 설정
 - 공식 피드를 Tencent 미러(`mirrors.cloud.tencent.com/openwrt`)로 전환
-- helloworld + package 피드 URL을 멱등하게 기록
+- helloworld + package + docker 피드 URL을 멱등하게 기록
 
 ## 📦 서드파티 패키지
 
@@ -159,6 +159,7 @@ jobs:
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
+- [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) → `https://docker.tatalvpai.vip`
 
 ```
 opkg branch

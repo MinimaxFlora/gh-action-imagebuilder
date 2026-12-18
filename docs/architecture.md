@@ -60,6 +60,6 @@ no Docker image and no compiled code in this repository.
 - **Sparse clone instead of HTTP feed at build time** — the build must not
   depend on the feed sites being up, and importing files lets ImageBuilder
   resolve dependencies locally for both opkg and apk.
-- **Dedupe by package name, helloworld first** — the two feeds overlap only on
+- **Dedupe by package name, helloworld first** — the feeds overlap only on
   `v2ray-geoip`/`v2ray-geosite`; a deterministic winner avoids version flips
   between builds.

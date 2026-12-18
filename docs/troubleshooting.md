@@ -35,7 +35,7 @@ Check in order:
    check, this is the symptom).
 3. The sparse clone path matched the series: `openwrt-24.10/<arch>` vs
    `openwrt-25.12/<arch>`; a wrong major.minor imports nothing.
-4. Dedupe did not drop it: same package name in both feeds keeps the
+4. Dedupe did not drop it: same package name in multiple feeds keeps the
    helloworld copy.
 
 ## `autocore-x86` / `autocore-arm` not in the image
@@ -49,7 +49,7 @@ imported set. Forcing it into the default list re-breaks 25.x builds.
 
 The device public key and the feed signing key diverged — typically after a
 key rotation where one feed was not re-published, or firmware built before
-the rotation. Re-publish both feeds with the current private keys and rebuild
+the rotation. Re-publish all feeds with the current private keys and rebuild
 firmware so `key/` matches. See [`feeds.md`](feeds.md).
 
 ## Placeholder text visible in first-boot config

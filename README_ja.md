@@ -151,7 +151,7 @@ jobs:
   コンソール/cron ログレベル、ファイアウォールのフローオフロード
 - `zram_size_mb` がある場合、zram を RAM の 1/4・`lz4` に設定
 - 公式フィードを Tencent ミラー（`mirrors.cloud.tencent.com/openwrt`）に切り替え
-- helloworld + package フィードの URL を冪等に書き込み
+- helloworld + package + docker フィードの URL を冪等に書き込み
 
 ## 📦 サードパーティパッケージ
 
@@ -160,6 +160,7 @@ jobs:
 
 - [openwrt_helloworld](https://github.com/MinimaxFlora/openwrt_helloworld) → `https://opkg.tatalvpai.vip`
 - [openwrt_package](https://github.com/MinimaxFlora/openwrt_package) → `https://package.tatalvpai.vip`
+- [openwrt_docker](https://github.com/MinimaxFlora/openwrt_docker) → `https://docker.tatalvpai.vip`
 
 ```
 opkg branch
