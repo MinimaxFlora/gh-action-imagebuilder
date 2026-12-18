@@ -149,6 +149,7 @@ jobs:
 - ZeroWrt のシステム識別情報（`openwrt_release` / `os-release`）、ホスト名 `ZeroWrt`
 - LuCI 診断先 `www.qq.com`、タイムゾーン `Asia/Shanghai` と中国 NTP サーバー、
   コンソール/cron ログレベル、ファイアウォールのフローオフロード
+- `zram_size_mb` がある場合、zram を RAM の 1/4・`lz4` に設定
 - 公式フィードを Tencent ミラー（`mirrors.cloud.tencent.com/openwrt`）に切り替え
 - helloworld + package フィードの URL を冪等に書き込み
 

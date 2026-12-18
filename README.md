@@ -149,6 +149,7 @@ placeholder substitution, executed once on first boot:
 - ZeroWrt system identity (`openwrt_release` / `os-release`), hostname `ZeroWrt`
 - LuCI diagnostics target `www.qq.com`, timezone `Asia/Shanghai` with CN NTP
   servers, console/cron log levels, firewall flow offloading
+- zram sized to a quarter of RAM with `lz4` when `zram_size_mb` exists
 - Official feed switched to the Tencent mirror (`mirrors.cloud.tencent.com/openwrt`)
 - helloworld + package feed URLs, written idempotently
 

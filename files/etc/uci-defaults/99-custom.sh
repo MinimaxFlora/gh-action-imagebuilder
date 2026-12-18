@@ -42,6 +42,16 @@ uci add_list system.ntp.server='cn.ntp.org.cn'
 
 uci commit system
 
+# Configure zram only when the option exists, so images without zram-swap stay untouched
+if uci -q get system.@system[0].zram_size_mb >/dev/null; then
+    mem_total=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+    zram_size=$(awk "BEGIN {print int($mem_total*0.25/1024)}")
+
+    uci set system.@system[0].zram_size_mb="$zram_size"
+    uci set system.@system[0].zram_comp_algo='lz4'
+    uci commit system
+fi
+
 if [ "$(uci -q get luci.diag.ping)" = "openwrt.org" ]; then
     uci set luci.diag.dns='www.qq.com'
     uci set luci.diag.ping='www.qq.com'
