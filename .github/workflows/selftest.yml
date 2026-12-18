@@ -42,10 +42,10 @@ jobs:
           arch: x86-64
           version: ${{ matrix.version }}
           profile: generic
-          rootfs_partsize: 512
+          rootfs_partsize: 1024
           theme: argon
           # Covers the quickfile -> nginx auto-switch and third-party package import
-          packages: luci-app-quickfile luci-app-adguardhome luci-i18n-adguardhome-zh-cn
+          packages: luci-app-quickfile luci-app-adguardhome luci-i18n-adguardhome-zh-cn luci-app-dockerman luci-i18n-dockerman-zh-cn docker dockerd containerd runc
           root_password: 'self-test-only'
 
       - name: Assert firmware output
@@ -76,7 +76,7 @@ jobs:
           m="${{ steps.build.outputs.manifest_path }}"
           [[ -f "$m" ]] || { echo "::error::manifest 不存在"; exit 1; }
 
-          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx luci-app-adguardhome luci-i18n-adguardhome-zh-cn"
+          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx luci-app-adguardhome luci-i18n-adguardhome-zh-cn luci-app-dockerman luci-i18n-dockerman-zh-cn docker dockerd containerd runc"
           for p in $need; do
             grep -q "^${p} " "$m" || { echo "::error::manifest 缺包 $p"; exit 1; }
           done
@@ -89,6 +89,10 @@ jobs:
           if grep -qE '^adguardhome ' "$m"; then
             echo "::error::装了官方 adguardhome，应锁定 package 源版本"; grep -i adguard "$m"; exit 1
           fi
+          # Docker stack must come from the docker feed, not the official same-name packages
+          for spec in "docker 29.10.2" "dockerd 29.10.2" "containerd 2.4.3" "runc 1.5.3"; do
+            grep -q "^${spec}" "$m" || { echo "::error::manifest 中 $spec 不是 docker 源版本"; grep -iE '^(docker|dockerd|containerd|runc) ' "$m"; exit 1; }
+          done
           echo "包列表断言通过（$(wc -l < "$m") 行 manifest）"
 
       - name: Assert files/ overlay landed in rootfs
