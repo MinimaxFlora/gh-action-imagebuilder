@@ -245,6 +245,11 @@ if old in content and "pkg_ver:=)" not in content:
 PYEOF
 fi
 
+# opkg upgrades a local ipk to a newer same-name feed package unless forced.
+if [[ "${PKG_FORMAT}" == "opkg" ]]; then
+  sed -i 's#--lists-dir $(LISTS_DIR)#--lists-dir $(LISTS_DIR) --force-downgrade#' "${IB_ROOT}/Makefile"
+fi
+
 # Packages outside PACKAGE_DIR are invisible to make image.
 PKG_DIR_PATH="${IB_ROOT}/packages"
 mkdir -p "${PKG_DIR_PATH}"
