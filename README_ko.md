@@ -149,6 +149,7 @@ jobs:
 - LuCI 진단 대상 `www.qq.com`, 시간대 `Asia/Shanghai`와 중국 NTP 서버,
   콘솔/cron 로그 레벨, 방화벽 플로우 오프로딩
 - zram-swap이 있으면 zram을 RAM의 1/4, `lz4`로 설정
+- bash 로그인 셸(기본 bash-completion, GNU coreutils, nano 포함), 컬러 프롬프트, /opt PATH 추가(sbwml/r4s_build_script 동등)
 - 공식 피드를 Tencent 미러(`mirrors.cloud.tencent.com/openwrt`)로 전환
 - helloworld + package + docker 피드 URL을 멱등하게 기록
 

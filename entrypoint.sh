@@ -345,6 +345,8 @@ PYEOF
 chmod +x "${UCI_SCRIPT}"
 
 cp -f "${ACTION_PATH}/files/etc/banner" "${IB_DIR}/files/etc/banner"
+mkdir -p "${IB_DIR}/files/root"
+cp -f "${ACTION_PATH}/files/root/.bashrc" "${ACTION_PATH}/files/root/.bash_profile" "${IB_DIR}/files/root/"
 
 log_section "固件定制"
 # key/ is the single source of signing public keys, one per package format
@@ -455,6 +457,27 @@ DEFAULT_PACKAGES=(
   "luci-i18n-base-zh-cn"
   "luci-i18n-firewall-zh-cn"
   "openssh-sftp-server"
+  # bash login shell with GNU coreutils, mirroring sbwml/r4s_build_script
+  "bash"
+  "bash-completion"
+  "nano"
+  "coreutils"
+  "coreutils-cat"
+  "coreutils-chmod"
+  "coreutils-chown"
+  "coreutils-chroot"
+  "coreutils-cp"
+  "coreutils-date"
+  "coreutils-dd"
+  "coreutils-dircolors"
+  "coreutils-ls"
+  "coreutils-mkdir"
+  "coreutils-mv"
+  "coreutils-nproc"
+  "coreutils-rm"
+  "coreutils-sleep"
+  "coreutils-timeout"
+  "coreutils-truncate"
 )
 
 if [[ "${PKG_FORMAT}" == "apk" ]]; then

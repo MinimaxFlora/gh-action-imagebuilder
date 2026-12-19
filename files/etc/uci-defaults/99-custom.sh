@@ -87,4 +87,19 @@ elif command -v opkg >/dev/null 2>&1; then
   done
 fi
 
+# bash login shell, mirroring sbwml/r4s_build_script profile/passwd edits.
+# Guards keep re-runs (sysupgrade) from duplicating profile lines, and the
+# shell switch only happens when bash is actually installed.
+if [ -x /bin/bash ]; then
+    sed -i 's#/bin/ash#/bin/bash#g' /etc/passwd
+    grep -q 'HISTCONTROL' /etc/profile || {
+        sed -i 's#\\u@\\h:\\w\\\$#\\[\\e[32;1m\\][\\u@\\h\\[\\e[0m\\] \\[\\033[01;34m\\]\\W\\[\\033[00m\\]\\[\\e[32;1m\\]]\\[\\e[0m\\]\\\$#g' /etc/profile
+        sed -ri 's#(export PATH=")[^"]*#\1/usr/sbin:/usr/bin:/sbin:/bin:/opt/bin:/opt/sbin:/opt/usr/bin:/opt/usr/sbin#' /etc/profile
+        sed -i '/ENV/i\export TERM=xterm-color' /etc/profile
+        sed -i '\#export ENV=/etc/shinit#a export HISTCONTROL=ignoredups' /etc/profile
+    }
+    # Drop the busybox ash history file so bash keeps ~/.bash_history
+    rm -f /etc/profile.d/busybox-history-file.sh
+fi
+
 exit 0

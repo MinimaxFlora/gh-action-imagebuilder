@@ -149,6 +149,7 @@ jobs:
 - LuCI 診斷目標 `www.qq.com`、時區 `Asia/Shanghai` 與中國 NTP 伺服器、
   主控台/cron 日誌等級、防火牆 flow offloading
 - 安裝 zram-swap 時，zram 設為記憶體的 1/4、演算法 `lz4`
+- bash 登入 shell（預設帶 bash-completion、GNU coreutils、nano），彩色提示符、/opt PATH（對標 sbwml/r4s_build_script）
 - 官方套件來源切換為騰訊鏡像（`mirrors.cloud.tencent.com/openwrt`）
 - 以冪等方式寫入 helloworld + package + docker 套件來源 URL
 

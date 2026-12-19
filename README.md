@@ -150,6 +150,7 @@ placeholder substitution, executed once on first boot:
 - LuCI diagnostics target `www.qq.com`, timezone `Asia/Shanghai` with CN NTP
   servers, console/cron log levels, firewall flow offloading
 - zram sized to a quarter of RAM with `lz4` when zram-swap is installed
+- bash login shell with bash-completion, GNU coreutils and nano by default; colored prompt, /opt PATH entries (sbwml/r4s_build_script parity)
 - Official feed switched to the Tencent mirror (`mirrors.cloud.tencent.com/openwrt`)
 - helloworld + package + docker feed URLs, written idempotently
 
