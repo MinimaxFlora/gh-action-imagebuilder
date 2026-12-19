@@ -14,7 +14,6 @@ on:
         default: '10'
         type: string
   schedule:
-    # Weekly cleanup, Sunday 11:00 Asia/Shanghai
     - cron: '0 3 * * 0'
 
 permissions:

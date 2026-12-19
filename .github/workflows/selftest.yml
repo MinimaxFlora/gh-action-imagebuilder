@@ -28,7 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # ImageBuilder tarball cache keyed by series; a hit skips the 40MB download
       - name: Cache ImageBuilder
         uses: actions/cache@v6
         with:
@@ -44,7 +43,6 @@ jobs:
           profile: generic
           rootfs_partsize: 1024
           theme: argon
-          # Covers the quickfile -> nginx auto-switch and third-party package import
           packages: luci-app-quickfile luci-app-adguardhome luci-i18n-adguardhome-zh-cn luci-app-dockerman luci-i18n-dockerman-zh-cn docker dockerd containerd runc
           root_password: 'self-test-only'
 
@@ -105,14 +103,11 @@ jobs:
           for want in ./etc/banner ./etc/openwrt_build.json ./etc/uci-defaults/99-custom.sh; do
             grep -qx "$want" <<<"$list" || { echo "::error::rootfs 缺 $want"; exit 1; }
           done
-          # No unsubstituted placeholders may remain in the first-boot script
           if tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh | grep -q '__[A-Z_]*__'; then
             echo "::error::99-custom.sh 仍有未替换的占位符"; exit 1
           fi
-          # Version/arch are recorded in build.json
           tar -xzOf "$r" ./etc/openwrt_build.json | tee build.json
           grep -q "\"arch\": \"x86-64\"" build.json || { echo "::error::build.json arch 不对"; exit 1; }
-          # First-boot defaults: diagnostics target, timezone/NTP, log levels, Tencent mirror, flow offloading
           custom=$(tar -xzOf "$r" ./etc/uci-defaults/99-custom.sh)
           for want in "www.qq.com" "Asia/Shanghai" "ntp.tencent.com" "conloglevel='1'" "cronloglevel='9'" "mirrors.cloud.tencent.com/openwrt" "flow_offloading='1'" "admin/system/ttyd" '"order": 50'; do
             grep -qF "$want" <<<"$custom" || { echo "::error::99-custom.sh 缺 $want"; exit 1; }
