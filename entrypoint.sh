@@ -550,7 +550,7 @@ for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   fi
 done
 # opkg picks the highest version across feeds, so hide pinned names from official lists.
-if [[ "${PKG_FORMAT}" == "opkg" && ${#PINNED_OPKG[@]} -gt 0 ]]; then
+if [[ "${PKG_FORMAT}" == "ipk" && ${#PINNED_OPKG[@]} -gt 0 ]]; then
   cat > "${IB_ROOT}/strip-pinned.py" <<'PYEOF'
 import pathlib, sys
 lists, pinned = pathlib.Path(sys.argv[1]), set(sys.argv[2:])
