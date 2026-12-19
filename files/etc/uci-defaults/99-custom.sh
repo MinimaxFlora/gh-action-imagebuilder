@@ -85,9 +85,7 @@ elif command -v opkg >/dev/null 2>&1; then
   done
 fi
 
-# bash login shell, mirroring sbwml/r4s_build_script profile/passwd edits.
-# Guards keep re-runs (sysupgrade) from duplicating profile lines, and the
-# shell switch only happens when bash is actually installed.
+# Guards keep sysupgrade re-runs idempotent and avoid a dangling login shell.
 if [ -x /bin/bash ]; then
     sed -i 's#/bin/ash#/bin/bash#g' /etc/passwd
     grep -q 'HISTCONTROL' /etc/profile || {

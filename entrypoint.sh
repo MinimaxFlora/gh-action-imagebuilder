@@ -221,10 +221,7 @@ if [[ -z "${IB_ROOT}" ]]; then
 fi
 log_step "ImageBuilder 目录: ${IB_ROOT}"
 
-# The 25.12 ImageBuilder GetABISuffix takes awk -F= field $2; when tags contain both
-# openwrt:abiversion=<v> and openwrt:section=<s> it builds the nonexistent package
-# name "openwrt:section" (e.g. for libustream-openssl) and apk fails to select packages.
-# Extract only the abiversion value (24.x has no such function; a no-op there is fine).
+# 25.12 GetABISuffix misparses abiversion+section tags into a nonexistent package name.
 if [[ "${PKG_FORMAT}" == "apk" ]]; then
   python3 - "${IB_ROOT}/Makefile" <<'PYEOF'
 import sys
@@ -239,8 +236,7 @@ else:
     print('::warning::未找到 GetABISuffix 旧解析，跳过修补（上游可能已修复）')
 
 content = open(path, encoding='utf-8').read()
-# FormatPackages never resets pkg_ver, so a =version constraint leaks to every later package;
-# pinning feed packages (e.g. luci-app-adguardhome=1.1.2-r1) requires fixing this first
+# FormatPackages never resets pkg_ver; a =version constraint would leak to later packages.
 old = "$(eval pkg_name:=$(firstword $(subst =, ,$(pkg))))"
 if old in content and "pkg_ver:=)" not in content:
     content = content.replace(old, old + "\n  $(eval pkg_ver:=)", 1)
@@ -249,8 +245,7 @@ if old in content and "pkg_ver:=)" not in content:
 PYEOF
 fi
 
-# Third-party packages must land in the ImageBuilder PACKAGE_DIR (${IB_ROOT}/packages);
-# a sibling directory is invisible to make image and apk/opkg cannot select them.
+# Packages outside PACKAGE_DIR are invisible to make image.
 PKG_DIR_PATH="${IB_ROOT}/packages"
 mkdir -p "${PKG_DIR_PATH}"
 
@@ -486,8 +481,7 @@ else
   DEFAULT_PACKAGES+=("-libustream-mbedtls" "libustream-openssl")
 fi
 
-# ImageBuilder removal entries win over explicit packages regardless of
-# order, so only drop ppp when the caller did not ask for it.
+# Removal entries win over explicit packages, so only drop ppp when unrequested.
 if [[ -z "${PPPOE_ACCOUNT}" || -z "${PPPOE_PASSWORD}" ]] &&
   [[ ! " ${USER_PACKAGES} " =~ [[:space:]](ppp|ppp-mod-pppoe|luci-proto-ppp)(=[^[:space:]]*)?[[:space:]] ]]; then
   DEFAULT_PACKAGES+=("-ppp" "-ppp-mod-pppoe")
@@ -518,8 +512,7 @@ case "${PLATFORM}" in
   x86)      AUTOCORE_PACKAGE="autocore-x86" ;;
   rockchip) AUTOCORE_PACKAGE="autocore-arm" ;;
 esac
-# autocore may be absent from the feeds (target-limited in source),
-# so add it only when imported: 25.x apk hard-fails on missing packages, 24.x silently skips
+# autocore is target-limited; 25.x apk hard-fails on missing packages.
 if [[ -n "${AUTOCORE_PACKAGE}" && -n "${IMPORTED_PKGS[${AUTOCORE_PACKAGE}]:-}" ]]; then
   DEFAULT_PACKAGES+=( "${AUTOCORE_PACKAGE}" )
   log_ok "已添加硬件信息包: ${AUTOCORE_PACKAGE}"
@@ -532,12 +525,9 @@ PACKAGES="${DEFAULT_PACKAGES[*]}"
 
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 
-# apk/opkg pick the highest version across repositories, so a newer official
-# package shadows the feed copy (e.g. official luci-app-adguardhome 26.x on 25.12
-# vs 1.1.2 in the package feed); pin these to the imported feed version via name=version
+# A newer official package would shadow the feed copy; pin to the feed version.
 PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn docker dockerd containerd runc luci-app-dockerman luci-i18n-dockerman-zh-cn)
-# Pins go last as a second guard: FormatPackages in the ImageBuilder Makefile
-# does not reset pkg_ver, so later packages would inherit the constraint
+# Pins last: pkg_ver is not reset, later packages would inherit the constraint.
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
     PACKAGES=" ${PACKAGES} "
@@ -630,8 +620,7 @@ log_section "开始构建固件"
 log_kv "profile " "${PROFILE}"
 log_kv "rootfs  " "${ROOTFS_PARTSIZE} MB"
 cd "${IB_ROOT}"
-# ImageBuilder exports TMPDIR=<root>/tmp before creating it; GNU make warns
-# on every sub-make and falls back to /tmp unless the directory exists.
+# ImageBuilder exports TMPDIR before creating it; GNU make warns and falls back.
 mkdir -p "${IB_ROOT}/tmp"
 BUILD_LOG="${WORKSPACE}/imagebuilder-build.log"
 if ! make image \
