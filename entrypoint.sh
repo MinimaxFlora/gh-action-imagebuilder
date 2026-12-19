@@ -559,6 +559,7 @@ for f in lists.iterdir():
         continue
     stanzas = f.read_text(errors="replace").split("\n\n")
     kept = [s for s in stanzas if not any(s.startswith(f"Package: {p}\n") or s == f"Package: {p}" for p in pinned)]
+    print(f"strip-pinned: {f} {len(stanzas) - len(kept)} removed")
     if len(kept) != len(stanzas):
         f.write_text("\n\n".join(kept))
 PYEOF
