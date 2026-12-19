@@ -42,10 +42,10 @@ uci add_list system.ntp.server='cn.ntp.org.cn'
 
 uci commit system
 
-# Configure zram only when the option exists, so images without zram-swap stay untouched
-if uci -q get system.@system[0].zram_size_mb >/dev/null; then
+# Configure zram when zram-swap is installed
+if [ -x /etc/init.d/zram ]; then
     mem_total=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
-    zram_size=$(awk "BEGIN {print int($mem_total*0.25/1024)}")
+    zram_size=$(awk "BEGIN {print int($mem_total * 0.25 / 1024)}")
 
     uci set system.@system[0].zram_size_mb="$zram_size"
     uci set system.@system[0].zram_comp_algo='lz4'

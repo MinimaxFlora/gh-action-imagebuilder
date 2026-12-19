@@ -148,7 +148,7 @@ jobs:
 - ZeroWrt 系統識別資訊（`openwrt_release` / `os-release`），主機名稱 `ZeroWrt`
 - LuCI 診斷目標 `www.qq.com`、時區 `Asia/Shanghai` 與中國 NTP 伺服器、
   主控台/cron 日誌等級、防火牆 flow offloading
-- 存在 `zram_size_mb` 時，zram 設為記憶體的 1/4、演算法 `lz4`
+- 安裝 zram-swap 時，zram 設為記憶體的 1/4、演算法 `lz4`
 - 官方套件來源切換為騰訊鏡像（`mirrors.cloud.tencent.com/openwrt`）
 - 以冪等方式寫入 helloworld + package + docker 套件來源 URL
 

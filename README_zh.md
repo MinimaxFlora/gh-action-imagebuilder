@@ -185,7 +185,7 @@ service nginx restart
 - ZeroWrt 系统标识（openwrt_release / os-release）
 - 主机名 `ZeroWrt`
 - LuCI 诊断目标 `www.qq.com`、时区 `Asia/Shanghai` 与国内 NTP、控制台/cron 日志级别、防火墙 flow offloading
-- 存在 `zram_size_mb` 时，zram 设为内存的 1/4、算法 `lz4`
+- 安装 zram-swap 时，zram 设为内存的 1/4、算法 `lz4`
 - 官方源换腾讯镜像（`mirrors.cloud.tencent.com/openwrt`）
 - 写入 helloworld + package + docker 三源插件源（**幂等**，重复执行不会重复追加）
 
