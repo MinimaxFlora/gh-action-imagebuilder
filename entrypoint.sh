@@ -567,7 +567,7 @@ import sys
 path, pinned = sys.argv[1], sys.argv[2]
 content = open(path, encoding="utf-8").read()
 old = "\t$(OPKG) install $(firstword $(wildcard $(LINUX_DIR)/libc_*.ipk"
-new = f"\tpython3 $(TOPDIR)/strip-pinned.py $(LISTS_DIR) {pinned}\n" + old
+new = f"\tpython3 $(TOPDIR)/strip-pinned.py $(TARGET_DIR)/$(LISTS_DIR) {pinned}\n" + old
 assert old in content
 open(path, "w", encoding="utf-8").write(content.replace(old, new, 1))
 PYEOF
