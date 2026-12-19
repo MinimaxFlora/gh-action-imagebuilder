@@ -254,7 +254,6 @@ fi
 PKG_DIR_PATH="${IB_ROOT}/packages"
 mkdir -p "${PKG_DIR_PATH}"
 
-# Take ownership for the runner user (tar entries are owned by uid 1000)
 if [[ "$(id -u)" != "0" ]]; then
   sudo chown -R "$(id -u):$(id -g)" "${IB_ROOT}" "${IB_DIR}/files" "${PKG_DIR_PATH}" 2>/dev/null || true
 fi
@@ -367,7 +366,6 @@ log_ok "已写入构建信息 /etc/openwrt_build.json 与登录横幅 /etc/banne
 true
 
 log_section "第三方软件包（helloworld + package + docker 三源）"
-# Sparse-clone all feeds' opkg branches; dedupe by package name, helloworld wins
 clone_feed() {
   local url="$1" dest="$2" folder="$3"
   rm -rf "${dest}"
@@ -379,7 +377,6 @@ clone_feed() {
   git clone -q --depth=1 --branch opkg "${url}" "${dest}" 2>/dev/null
 }
 
-# Package name extraction: ipk is <name>_<version>_<arch>.ipk, apk is <name>-<version>.apk
 pkg_name_of() {
   local base="${1##*/}"
   if [[ "${base}" == *.ipk ]]; then
@@ -533,7 +530,6 @@ fi
 PACKAGES="${DEFAULT_PACKAGES[*]}"
 [[ -n "${USER_PACKAGES}" ]] && PACKAGES="${PACKAGES} ${USER_PACKAGES}"
 
-# Order-preserving dedupe to avoid duplicate dependency warnings
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 
 # apk/opkg pick the highest version across repositories, so a newer official
@@ -563,7 +559,6 @@ done
 log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
 echo "${PACKAGES}" | fold -s -w 96 | sed 's/^/    /' 
 
-# Bundle the mihomo core plus GeoIP/GeoSite data
 if grep -q "luci-app-openclash" <<<"${PACKAGES}"; then
   log_section "OpenClash 内核与规则数据"
   log_step "已选择 luci-app-openclash，内置 OpenClash 内核与规则数据"

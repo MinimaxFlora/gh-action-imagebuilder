@@ -42,7 +42,6 @@ uci add_list system.ntp.server='cn.ntp.org.cn'
 
 uci commit system
 
-# Configure zram when zram-swap is installed
 if [ -x /etc/init.d/zram ]; then
     mem_total=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
     zram_size=$(awk "BEGIN {print int($mem_total * 0.25 / 1024)}")
@@ -63,7 +62,6 @@ uci set firewall.@defaults[0].flow_offloading='1'
 uci set firewall.@defaults[0].flow_offloading_hw='0'
 uci commit firewall
 
-# package mirror
 mirror="mirrors.cloud.tencent.com/openwrt"
 
 for feeds in /etc/opkg/distfeeds.conf /etc/apk/repositories.d/distfeeds.list; do
