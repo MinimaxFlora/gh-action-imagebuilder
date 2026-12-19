@@ -612,6 +612,9 @@ log_section "开始构建固件"
 log_kv "profile " "${PROFILE}"
 log_kv "rootfs  " "${ROOTFS_PARTSIZE} MB"
 cd "${IB_ROOT}"
+# ImageBuilder exports TMPDIR=<root>/tmp before creating it; GNU make warns
+# on every sub-make and falls back to /tmp unless the directory exists.
+mkdir -p "${IB_ROOT}/tmp"
 BUILD_LOG="${WORKSPACE}/imagebuilder-build.log"
 if ! make image \
       PROFILE="${PROFILE}" \
