@@ -526,7 +526,7 @@ PACKAGES="${DEFAULT_PACKAGES[*]}"
 PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 
 # A newer official package would shadow the feed copy; pin to the feed version.
-PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn docker dockerd containerd runc luci-app-dockerman luci-i18n-dockerman-zh-cn)
+PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn docker dockerd containerd runc luci-app-dockerman luci-i18n-dockerman-zh-cn luci-app-sqm luci-i18n-sqm-zh-cn sqm-scripts zerotier)
 # Pins last: pkg_ver is not reset, later packages would inherit the constraint.
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
