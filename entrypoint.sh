@@ -529,6 +529,7 @@ PACKAGES="$(printf '%s\n' ${PACKAGES} | awk '!seen[$0]++' | paste -sd' ' -)"
 # A newer official package would shadow the feed copy; pin to the feed version.
 PREFER_FEED_PACKAGES=(luci-app-adguardhome luci-i18n-adguardhome-zh-cn docker dockerd containerd runc luci-app-dockerman luci-i18n-dockerman-zh-cn luci-app-sqm luci-i18n-sqm-zh-cn sqm-scripts zerotier)
 # Pins last: pkg_ver is not reset, later packages would inherit the constraint.
+PINNED_OPKG=()
 for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
   if [[ -n "${IMPORTED_VERSIONS[${prefer}]:-}" ]]; then
     PACKAGES=" ${PACKAGES} "
@@ -540,6 +541,7 @@ for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
       else
         # opkg has no name=version syntax, install the imported ipk file directly
         PACKAGES="${PACKAGES} packages/${IMPORTED_FILES[${prefer}]}"
+        PINNED_OPKG+=("${prefer}")
       fi
       log_ok "已锁定 ${prefer}=${IMPORTED_VERSIONS[${prefer}]}（优先自有源版本）"
     else
@@ -547,6 +549,31 @@ for prefer in "${PREFER_FEED_PACKAGES[@]}"; do
     fi
   fi
 done
+# opkg picks the highest version across feeds, so hide pinned names from official lists.
+if [[ "${PKG_FORMAT}" == "opkg" && ${#PINNED_OPKG[@]} -gt 0 ]]; then
+  cat > "${IB_ROOT}/strip-pinned.py" <<'PYEOF'
+import pathlib, sys
+lists, pinned = pathlib.Path(sys.argv[1]), set(sys.argv[2:])
+for f in lists.iterdir():
+    if f.name == "imagebuilder" or not f.is_file():
+        continue
+    stanzas = f.read_text(errors="replace").split("\n\n")
+    kept = [s for s in stanzas if not any(s.startswith(f"Package: {p}\n") or s == f"Package: {p}" for p in pinned)]
+    if len(kept) != len(stanzas):
+        f.write_text("\n\n".join(kept))
+PYEOF
+  python3 - "${IB_ROOT}/Makefile" "${PINNED_OPKG[*]}" <<'PYEOF'
+import sys
+path, pinned = sys.argv[1], sys.argv[2]
+content = open(path, encoding="utf-8").read()
+old = "\t$(OPKG) install $(firstword $(wildcard $(LINUX_DIR)/libc_*.ipk"
+new = f"\tpython3 $(TOPDIR)/strip-pinned.py $(LISTS_DIR) {pinned}\n" + old
+assert old in content
+open(path, "w", encoding="utf-8").write(content.replace(old, new, 1))
+PYEOF
+  log_ok "已隐藏官方源中的锁定包条目: ${PINNED_OPKG[*]}"
+fi
+
 log_step "最终软件包列表（$(wc -w <<<"${PACKAGES}") 个）:"
 echo "${PACKAGES}" | fold -s -w 96 | sed 's/^/    /' 
 
