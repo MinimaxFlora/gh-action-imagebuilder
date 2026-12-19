@@ -1,7 +1,6 @@
 name: Self-test
 
-# Every change runs real image builds (24.x opkg + 25.x apk) and asserts
-# artifacts, package list and FILES injection, so a release cannot ship broken.
+# Real image builds gate every change.
 
 on:
   push:
