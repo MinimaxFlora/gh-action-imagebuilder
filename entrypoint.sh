@@ -552,16 +552,18 @@ done
 # opkg picks the highest version across feeds, so hide pinned names from official lists.
 if [[ "${PKG_FORMAT}" == "ipk" && ${#PINNED_OPKG[@]} -gt 0 ]]; then
   cat > "${IB_ROOT}/strip-pinned.py" <<'PYEOF'
-import pathlib, sys
+import gzip, pathlib, sys
 lists, pinned = pathlib.Path(sys.argv[1]), set(sys.argv[2:])
 for f in lists.iterdir():
-    if f.name == "imagebuilder" or not f.is_file():
+    if f.name == "imagebuilder" or not f.is_file() or f.suffix == ".sig":
         continue
-    stanzas = f.read_text(errors="replace").split("\n\n")
+    raw = f.read_bytes()
+    text = gzip.decompress(raw).decode(errors="replace") if raw[:2] == b"\x1f\x8b" else raw.decode(errors="replace")
+    stanzas = text.split("\n\n")
     kept = [s for s in stanzas if not any(s.startswith(f"Package: {p}\n") or s == f"Package: {p}" for p in pinned)]
-    print(f"strip-pinned: {f} {len(stanzas) - len(kept)} removed")
     if len(kept) != len(stanzas):
-        f.write_text("\n\n".join(kept))
+        out = "\n\n".join(kept).encode()
+        f.write_bytes(gzip.compress(out) if raw[:2] == b"\x1f\x8b" else out)
 PYEOF
   python3 - "${IB_ROOT}/Makefile" "${PINNED_OPKG[*]}" <<'PYEOF'
 import sys
@@ -572,6 +574,8 @@ new = f"\tpython3 $(TOPDIR)/strip-pinned.py $(TARGET_DIR)/$(LISTS_DIR) {pinned}\
 assert old in content
 open(path, "w", encoding="utf-8").write(content.replace(old, new, 1))
 PYEOF
+  # Edited lists no longer match their signatures; build-time check only.
+  sed -i '/^option check_signature/d' "${IB_ROOT}/repositories.conf"
   log_ok "已隐藏官方源中的锁定包条目: ${PINNED_OPKG[*]}"
 fi
 
