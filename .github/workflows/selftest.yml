@@ -76,7 +76,7 @@ jobs:
           m="${{ steps.build.outputs.manifest_path }}"
           [[ -f "$m" ]] || { echo "::error::manifest 不存在"; exit 1; }
 
-          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx luci-app-adguardhome luci-i18n-adguardhome-zh-cn luci-app-dockerman luci-i18n-dockerman-zh-cn docker dockerd containerd runc"
+          need="luci-theme-argon luci-app-argon-config dnsmasq-full luci-app-ttyd luci-app-quickfile luci-nginx luci-app-adguardhome luci-i18n-adguardhome-zh-cn luci-app-dockerman luci-i18n-dockerman-zh-cn docker dockerd containerd runc bash bash-completion nano coreutils coreutils-ls coreutils-dircolors"
           for p in $need; do
             grep -q "^${p} " "$m" || { echo "::error::manifest 缺包 $p"; exit 1; }
           done
